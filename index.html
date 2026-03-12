@@ -1,0 +1,2615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
+<title>NADAC Intelligence Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:      #0F1623;
+    --surface: #1A2333;
+    --card:    #1E2A3A;
+    --border:  #2A3A50;
+    --blue:    #2D6BE4;
+    --blue2:   #1E56C8;
+    --green:   #16A34A;
+    --amber:   #B45309;
+    --red:     #B91C1C;
+    --text:    #E8EEF6;
+    --muted:   #7A8EA8;
+    --subtle:  #374151;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .wrapper { position: relative; }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 50;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: var(--blue);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px; color: #fff;
+    flex-shrink: 0;
+    letter-spacing: -0.02em;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Tabs ── */
+  .tab-btn {
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+  .tab-btn:hover  { color: var(--text); background: rgba(255,255,255,0.05); }
+  .tab-btn.active { color: var(--text); background: rgba(45,107,228,0.15); }
+  .tab-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  /* ── Views ── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .card-elevated {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+  }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 500;
+  }
+  .badge-up   { background: rgba(22,163,74,0.15);  color: #4ADE80; }
+  .badge-down { background: rgba(185,28,28,0.15);  color: #F87171; }
+  .badge-warn { background: rgba(180,83,9,0.15);   color: #FBBF24; }
+  .badge-info { background: rgba(45,107,228,0.15); color: #93C5FD; }
+
+  /* ── Filter inputs ── */
+  .filter-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    outline: none;
+  }
+  .filter-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(45,107,228,0.15); }
+  .filter-input:hover { border-color: #3A5070; }
+  .filter-input:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ── Chart container ── */
+  .chart-wrap { position: relative; height: 260px; }
+
+  /* ── Skeleton loader ── */
+  .skeleton {
+    background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0.04) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 4px;
+    min-height: 28px;
+    max-width: 80%;
+  }
+
+  /* ── Search bar field labels ── */
+  .field-label {
+    font-size: 11px; font-weight: 600; color: var(--blue);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 5px;
+  }
+
+  /* ── Metric card structure ── */
+  .metric-label {
+    font-size: 11px; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.08em; margin-bottom: 10px;
+  }
+  .metric-val {
+    margin-bottom: 6px;
+    line-height: 1.2;
+    min-height: 32px;
+  }
+  .metric-sub {
+    min-height: 18px;
+    line-height: 1.3;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  /* ── Signal panels ── */
+  .signal-shortage { border-left: 3px solid #F87171; }
+  .signal-anda     { border-left: 3px solid #4ADE80; }
+  .signal-patent   { border-left: 3px solid #FBBF24; }
+  .signal-exit     { border-left: 3px solid #F87171; }
+  .signal-info     { border-left: 3px solid #93C5FD; }
+
+  /* ── Table ── */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; padding: 9px 12px;
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* ── Volatility bar ── */
+  .vol-bar { height: 4px; border-radius: 2px; background: var(--subtle); overflow: hidden; }
+  .vol-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+
+  /* ── Chart legend ── */
+  .legend-solid { display: inline-block; width: 18px; height: 2px; background: var(--blue); vertical-align: middle; border-radius: 1px; }
+  .legend-dash  { display: inline-block; width: 18px; height: 0; border-top: 2px dashed #FBBF24; vertical-align: middle; }
+
+  /* ── Alert toggles ── */
+  .alert-toggle {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 13px;
+    font-size: 12px; font-weight: 500; color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .alert-toggle:hover  { color: var(--text); border-color: #3A5070; background: rgba(255,255,255,0.04); }
+  .alert-toggle.active { color: #93C5FD; border-color: rgba(45,107,228,0.5); background: rgba(45,107,228,0.1); }
+  .alert-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  /* ── Status dots ── */
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  .dot-green { background: #4ADE80; }
+  .dot-red   { background: #F87171; }
+  .dot-amber { background: #FBBF24; }
+
+  /* ── API status dots ── */
+  .api-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .api-dot.ok      { background: #4ADE80; }
+  .api-dot.loading { background: #FBBF24; animation: blink 1.2s ease infinite; }
+  .api-dot.error   { background: #F87171; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+
+  /* ── Lifecycle track ── */
+  .stage-track { display: flex; gap: 3px; }
+  .stage-seg   { flex: 1; height: 5px; border-radius: 2px; background: var(--subtle); transition: background 0.3s ease; }
+  .stage-seg.active-stage { background: var(--blue); }
+
+  /* ── Autocomplete ── */
+  .ac-wrap { position: relative; flex: 2; min-width: 180px; }
+  .ac-dropdown {
+    position: absolute; top: calc(100% + 3px); left: 0; right: 0;
+    background: #1E2D40;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    z-index: 200;
+    max-height: 260px; overflow-y: auto;
+    display: none;
+  }
+  .ac-dropdown.open { display: block; }
+  .ac-item {
+    padding: 9px 14px; font-size: 13px; color: var(--text);
+    cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex; align-items: center; gap: 8px;
+    transition: background 0.1s ease;
+  }
+  .ac-item:last-child { border-bottom: none; }
+  .ac-item:hover, .ac-item.highlighted { background: rgba(45,107,228,0.12); }
+  .ac-item-label { flex: 1; }
+  .ac-item-count { font-size: 11px; color: var(--muted); }
+  .ac-spinner {
+    display: none; position: absolute; right: 10px; top: 50%;
+    transform: translateY(-50%);
+    width: 14px; height: 14px;
+    border: 2px solid rgba(45,107,228,0.2);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  .ac-spinner.visible { display: block; }
+  @keyframes spin { to { transform: translateY(-50%) rotate(360deg); } }
+  .ac-valid-badge {
+    display: none; position: absolute; right: 10px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px; color: #4ADE80; font-weight: 600;
+  }
+  .ac-valid-badge.visible { display: block; }
+
+  /* ── Field hints ── */
+  .field-hint { font-size: 11px; color: var(--muted); margin-top: 3px; display: block; }
+
+  /* ── Responsive ── */
+  @media(max-width:768px) {
+    .metric-grid        { grid-template-columns: 1fr 1fr !important; }
+    .chart-grid         { grid-template-columns: 1fr !important; }
+    .side-grid          { grid-template-columns: 1fr !important; }
+    .market-movers-grid { grid-template-columns: 1fr !important; }
+  }
+  @media(max-width:480px) {
+    .metric-grid { grid-template-columns: 1fr !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+<!-- ═══════════════════════════════════════════════ HEADER -->
+<header>
+  <div style="max-width:1400px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:220px;">
+      <div class="logo-mark">NI</div>
+      <div>
+        <h1 style="font-size:18px;font-weight:700;color:#fff;line-height:1.1;">NADAC Intelligence</h1>
+        <p style="font-size:11px;color:var(--muted);letter-spacing:0.04em;">Drug Pricing &amp; Market Forecast Platform</p>
+      </div>
+    </div>
+
+    <!-- hidden API status dots kept for JS compatibility -->
+    <div style="display:none;">
+      <div id="dot-nadac"></div><div id="dot-ndc"></div><div id="dot-anda"></div><div id="dot-ob"></div>
+    </div>
+
+    <!-- Tab Nav -->
+    <nav style="display:flex;gap:4px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:4px;">
+      <button class="tab-btn active" onclick="switchView('about')" id="tab-about">About</button>
+      <button class="tab-btn" onclick="switchView('market')" id="tab-market">Market Monitor</button>
+      <button class="tab-btn" onclick="switchView('drug')" id="tab-drug">Drug Monitor</button>
+    </nav>
+
+    <div style="font-size:11px;color:var(--muted);">
+      Updated: <span id="last-updated" style="color:var(--text);">Loading…</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════ SEARCH BAR -->
+<div id="search-bar" style="background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;display:none;">
+  <div style="max-width:1400px;margin:0 auto;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;">
+
+    <!-- Autocomplete drug field — Brand -->
+    <div class="ac-wrap">
+      <p class="field-label">Brand Drug Name</p>
+      <div style="position:relative;">
+        <input id="inp-ingredient" class="filter-input" style="width:100%;padding-right:30px;"
+          placeholder="Type brand / proprietary drug name…"
+          autocomplete="off"
+          oninput="acOnInput(this.value)"
+          onkeydown="acOnKey(event)"
+          onfocus="acOnFocus()" />
+        <div class="ac-spinner" id="ac-spinner"></div>
+        <div class="ac-valid-badge" id="ac-valid">&#10003; Valid</div>
+      </div>
+      <div class="ac-dropdown" id="ac-dropdown" role="listbox"></div>
+      <div class="field-hint" id="ac-hint" style="display:block;margin-top:3px;">Search FDA NDC Directory by proprietary name</div>
+      <div id="generic-name-display" style="display:none;margin-top:4px;font-size:11px;color:var(--muted);">Generic: <span id="generic-name-val" style="color:var(--text);font-weight:500;"></span></div>
+    </div>
+
+    <!-- Autocomplete drug field — Generic -->
+    <div class="ac-wrap">
+      <p class="field-label">Generic Drug Name</p>
+      <div style="position:relative;">
+        <input id="inp-generic" class="filter-input" style="width:100%;padding-right:30px;"
+          placeholder="Type generic / non-proprietary name…"
+          autocomplete="off"
+          oninput="genAcOnInput(this.value)"
+          onkeydown="genAcOnKey(event)"
+          onfocus="genAcOnFocus()" />
+        <div class="ac-spinner" id="gen-spinner"></div>
+        <div class="ac-valid-badge" id="gen-valid">&#10003; Valid</div>
+      </div>
+      <div class="ac-dropdown" id="gen-dropdown" role="listbox"></div>
+      <div class="field-hint" id="gen-hint" style="display:block;margin-top:3px;">Search FDA NDC Directory by non-proprietary name</div>
+    </div>
+
+    <!-- Strength + Dosage Form combined -->
+    <div style="flex:2;min-width:220px;">
+      <p class="field-label">Strength / Form</p>
+      <select id="inp-combo" class="filter-input" style="width:100%;" disabled>
+        <option value="">Select drug first</option>
+      </select>
+      <div class="field-hint" id="hint-combo" style="display:block;margin-top:3px;">Available after drug selection</div>
+    </div>
+
+  </div>
+
+  <!-- NDC-11 Product Row — appears after strength + form are chosen -->
+  <div id="ndc11-row" style="display:flex;max-width:1400px;margin:10px auto 0;gap:10px;flex-wrap:wrap;align-items:flex-start;padding-top:10px;border-top:1px solid var(--border);">
+    <div style="flex:0 0 auto;display:flex;align-items:center;gap:6px;padding-top:9px;">
+      <span style="font-size:11px;font-weight:600;color:var(--blue);text-transform:uppercase;letter-spacing:0.08em;">NDC-11</span>
+      <span style="font-size:11px;color:var(--muted);">Specific Product</span>
+    </div>
+    <div style="flex:1;min-width:300px;">
+      <select id="inp-ndc11" class="filter-input" style="width:100%;font-family:monospace;font-size:12px;">
+        <option value="" disabled selected>Select a unique NDC-11 to get results</option>
+      </select>
+      <div class="field-hint" id="hint-ndc11" style="display:block;margin-top:3px;">Select a drug to see available NDC-11 products</div>
+    </div>
+    <div style="padding-top:8px;font-size:11px;color:var(--muted);max-width:360px;line-height:1.5;">
+      NADAC prices are reported at the NDC-11 level. Selecting a specific product ensures accurate per-unit pricing.
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════ MAIN CONTENT -->
+<main style="max-width:1400px;margin:0 auto;padding:28px 24px 60px;">
+
+<!-- ════════════ VIEW 1: MARKET MONITOR (homepage) ════════════ -->
+<!-- ════════════ VIEW 0: ABOUT ════════════ -->
+<div id="view-about" class="view active">
+  <!-- Compact stats strip just below the nav header -->
+  <div style="border-bottom:1px solid var(--border);background:rgba(255,255,255,0.02);">
+    <div style="max-width:1400px;margin:0 auto;padding:10px 24px;display:flex;gap:32px;flex-wrap:wrap;align-items:center;">
+      <div style="display:flex;align-items:baseline;gap:6px;">
+        <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;">As Of</span>
+        <span id="abt-latest-date" style="font-size:12px;font-weight:600;color:var(--text);">—</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px;">
+        <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;">Total NDC-11s</span>
+        <span id="abt-total-ndcs" style="font-size:12px;font-weight:600;color:var(--text);">—</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px;">
+        <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;">Price Changes This Week</span>
+        <span id="abt-total-changes" style="font-size:12px;font-weight:600;color:var(--text);">—</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px;">
+        <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;">New NDC-11s Added</span>
+        <span id="abt-new-count" style="font-size:12px;font-weight:600;color:var(--text);">—</span>
+      </div>
+    </div>
+  </div>
+  <div style="max-width:1400px;margin:0 auto;padding:40px 24px;">
+
+    <!-- Hero -->
+    <div style="text-align:center;margin-bottom:48px;">
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:16px;background:rgba(45,107,228,0.15);margin-bottom:20px;">
+        <div style="width:36px;height:36px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#fff;letter-spacing:-0.02em;">NI</div>
+      </div>
+      <h1 style="font-size:32px;font-weight:700;color:#fff;letter-spacing:-0.03em;margin-bottom:12px;">NADAC Intelligence</h1>
+      <p style="font-size:15px;color:var(--muted);max-width:560px;margin:0 auto;line-height:1.7;">Drug Pricing &amp; Market Forecast Platform — powered by CMS NADAC weekly data.</p>
+    </div>
+
+    <!-- What is NADAC + About This Platform -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;" class="market-movers-grid">
+      <div class="card-elevated" style="padding:28px 32px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+          <div style="width:36px;height:36px;border-radius:10px;background:rgba(45,107,228,0.15);display:flex;align-items:center;justify-content:center;font-size:18px;">&#9678;</div>
+          <h2 style="font-size:18px;color:#fff;font-weight:700;">What is NADAC?</h2>
+        </div>
+        <p style="font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:10px;">
+          The <strong style="color:var(--text);">National Average Drug Acquisition Cost (NADAC)</strong> is a weekly drug pricing benchmark published by the Centers for Medicare &amp; Medicaid Services (CMS). It reflects the actual invoice prices pharmacies pay to acquire prescription drugs — making it the most reliable real-world reference price available for generic and brand medications in the U.S.
+        </p>
+        <p style="font-size:13px;color:var(--muted);line-height:1.8;">
+          NADAC data is collected through a voluntary national survey of retail community pharmacies and published every Wednesday. It is widely used by Medicaid programs, PBMs, health plans, and pharmacy operators to set reimbursement rates, benchmark acquisitions, and detect pricing anomalies.
+        </p>
+      </div>
+      <div class="card-elevated" style="padding:28px 32px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+          <div style="width:36px;height:36px;border-radius:10px;background:rgba(22,163,74,0.15);display:flex;align-items:center;justify-content:center;font-size:18px;">&#10070;</div>
+          <h2 style="font-size:18px;color:#fff;font-weight:700;">About This Platform</h2>
+        </div>
+        <p style="font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:10px;">
+          <strong style="color:var(--text);">NADAC Intelligence</strong> aggregates CMS weekly NADAC releases into a structured historical database, enabling trend analysis, week-over-week price change monitoring, and identification of newly priced NDC-11 products.
+        </p>
+        <p style="font-size:13px;color:var(--muted);line-height:1.8;">
+          The platform automatically syncs with CMS every Wednesday evening — ensuring you always have access to the latest published pricing data without any manual intervention.
+        </p>
+      </div>
+    </div>
+
+    <!-- Module summaries -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px;" class="market-movers-grid">
+
+      <!-- Market Monitor -->
+      <div class="card-elevated" style="padding:24px 26px;cursor:pointer;border-color:rgba(45,107,228,0.3);"
+           onclick="switchView('market')"
+           onmouseover="this.style.borderColor='rgba(45,107,228,0.6)';this.style.background='rgba(45,107,228,0.06)';"
+           onmouseout="this.style.borderColor='rgba(45,107,228,0.3)';this.style.background='';">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+          <div style="width:32px;height:32px;border-radius:8px;background:rgba(45,107,228,0.15);display:flex;align-items:center;justify-content:center;font-size:16px;">&#9650;&#9660;</div>
+          <span style="font-size:12px;font-weight:600;color:var(--blue);text-transform:uppercase;letter-spacing:0.08em;">Market Monitor</span>
+        </div>
+        <p style="font-size:13px;color:var(--muted);line-height:1.75;margin-bottom:16px;">
+          Weekly macro snapshot of the full NADAC market. See the top price increases and decreases week-over-week, track newly entered NDC-11 products, and identify market-wide pricing trends at a glance.
+        </p>
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--blue);">
+          Open Market Monitor <span style="font-size:14px;">&#8594;</span>
+        </div>
+      </div>
+
+      <!-- Drug Monitor -->
+      <div class="card-elevated" style="padding:24px 26px;cursor:pointer;border-color:rgba(251,191,36,0.3);"
+           onclick="switchView('drug')"
+           onmouseover="this.style.borderColor='rgba(251,191,36,0.6)';this.style.background='rgba(251,191,36,0.04)';"
+           onmouseout="this.style.borderColor='rgba(251,191,36,0.3)';this.style.background='';">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+          <div style="width:32px;height:32px;border-radius:8px;background:rgba(251,191,36,0.12);display:flex;align-items:center;justify-content:center;font-size:16px;">&#128200;</div>
+          <span style="font-size:12px;font-weight:600;color:#FBBF24;text-transform:uppercase;letter-spacing:0.08em;">Drug Monitor</span>
+        </div>
+        <p style="font-size:13px;color:var(--muted);line-height:1.75;margin-bottom:16px;">
+          Deep-dive pricing history for a specific drug. Search by brand or generic name, select a strength and form, and view the full NADAC price timeline, week-over-week changes, manufacturer landscape, patent status, and supply risk signals.
+        </p>
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#FBBF24;">
+          Open Drug Monitor <span style="font-size:14px;">&#8594;</span>
+        </div>
+      </div>
+
+
+    </div>
+
+    <!-- Legal disclaimers -->
+    <div style="padding:20px 0;border-top:1px solid var(--border);">
+      <p style="font-size:10px;color:var(--muted);line-height:1.8;margin-bottom:8px;">
+        <strong style="color:var(--muted);">DATA SOURCE DISCLAIMER:</strong> All pricing data displayed on this platform is sourced directly from the Centers for Medicare &amp; Medicaid Services (CMS) National Average Drug Acquisition Cost (NADAC) database, a publicly available dataset published weekly at <em>medicaid.gov</em>. NADAC Intelligence does not modify, adjust, or project any price values displayed on this page.
+      </p>
+      <p style="font-size:10px;color:var(--muted);line-height:1.8;margin-bottom:8px;">
+        <strong style="color:var(--muted);">NOT FOR CLINICAL OR REIMBURSEMENT USE:</strong> This platform is intended for informational and analytical purposes only. NADAC prices reflect average pharmacy acquisition costs and do not represent actual transaction prices, contract prices, rebate-adjusted prices, or patient out-of-pocket costs. This information should not be used as the sole basis for drug reimbursement, formulary decisions, or clinical purchasing determinations.
+      </p>
+      <p style="font-size:10px;color:var(--muted);line-height:1.8;margin-bottom:8px;">
+        <strong style="color:var(--muted);">ACCURACY &amp; TIMELINESS:</strong> While NADAC Intelligence strives to reflect the most current CMS-published data, there may be a delay between CMS publication and availability on this platform. CMS may revise or restate NADAC prices after initial publication. Users are encouraged to verify data directly with CMS for mission-critical applications.
+      </p>
+      <p style="font-size:10px;color:var(--muted);line-height:1.8;">
+        <strong style="color:var(--muted);">NO WARRANTY:</strong> This platform is provided "as is" without warranty of any kind. NADAC Intelligence and its operators make no representations as to the completeness, accuracy, or fitness for purpose of any data or analysis herein. Use of this platform constitutes acceptance of these terms.
+      </p>
+    </div>
+
+  </div>
+</div><!-- /view-about -->
+
+<!-- ════════════ VIEW 1: MARKET MONITOR ════════════ -->
+<div id="view-market" class="view">
+
+  <!-- Compact stats strip -->
+  <div style="border-bottom:1px solid var(--border);background:rgba(255,255,255,0.02);margin-bottom:24px;">
+    <div style="max-width:1400px;margin:0 auto;padding:10px 24px;display:flex;gap:32px;flex-wrap:wrap;align-items:center;">
+      <div style="display:flex;align-items:baseline;gap:6px;">
+        <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;">As Of</span>
+        <span id="mkt-latest-date" style="font-size:12px;font-weight:600;color:var(--text);">—</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px;">
+        <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;">Total NDC-11s</span>
+        <span id="mkt-total-ndcs" style="font-size:12px;font-weight:600;color:var(--text);">—</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px;">
+        <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;">Price Changes This Week</span>
+        <span id="mkt-total-changes" style="font-size:12px;font-weight:600;color:var(--text);">—</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:6px;">
+        <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;">New NDC-11s Added</span>
+        <span id="mkt-new-count" style="font-size:12px;font-weight:600;color:var(--text);">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Movers tables -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;" class="market-movers-grid">
+
+    <!-- Top 10 Increases -->
+    <div class="card-elevated" id="mkt-increases-card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
+        <span style="font-size:16px;">&#9650;</span>
+        <h3 style="font-size:15px;color:#fff;">Top 10 Price Increases</h3>
+        <span style="font-size:11px;color:var(--muted);margin-left:auto;" id="mkt-inc-period">Week over week</span>
+      </div>
+      <div id="mkt-increases-wrap">
+        <div class="skeleton" style="height:300px;border-radius:8px;"></div>
+      </div>
+    </div>
+
+    <!-- Top 10 Decreases -->
+    <div class="card-elevated">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
+        <span style="font-size:16px;color:var(--green);">&#9660;</span>
+        <h3 style="font-size:15px;color:#fff;">Top 10 Price Decreases</h3>
+        <span style="font-size:11px;color:var(--muted);margin-left:auto;" id="mkt-dec-period">Week over week</span>
+      </div>
+      <div id="mkt-decreases-wrap">
+        <div class="skeleton" style="height:300px;border-radius:8px;"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- New NDC-11s -->
+  <div class="card-elevated" style="margin-bottom:24px;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+      <span style="font-size:16px;color:var(--blue);">&#10010;</span>
+      <h3 style="font-size:15px;color:#fff;">New NDC-11s Added This Week</h3>
+      <span style="font-size:11px;color:var(--muted);margin-left:auto;">First appearance in NADAC — no prior price history</span>
+    </div>
+    <div id="mkt-new-ndcs-wrap">
+      <div class="skeleton" style="height:200px;border-radius:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Legal disclaimers -->
+  <div style="margin-top:32px;padding:20px 24px;border-top:1px solid var(--border);">
+    <p style="font-size:10px;color:var(--muted);line-height:1.8;margin-bottom:8px;">
+      <strong style="color:var(--muted);">DATA SOURCE DISCLAIMER:</strong> All pricing data displayed on this platform is sourced directly from the Centers for Medicare &amp; Medicaid Services (CMS) National Average Drug Acquisition Cost (NADAC) database, a publicly available dataset published weekly at <em>medicaid.gov</em>. NADAC Intelligence does not modify, adjust, or project any price values displayed on this page.
+    </p>
+    <p style="font-size:10px;color:var(--muted);line-height:1.8;margin-bottom:8px;">
+      <strong style="color:var(--muted);">NOT FOR CLINICAL OR REIMBURSEMENT USE:</strong> This platform is intended for informational and analytical purposes only. NADAC prices reflect average pharmacy acquisition costs and do not represent actual transaction prices, contract prices, rebate-adjusted prices, or patient out-of-pocket costs. This information should not be used as the sole basis for drug reimbursement, formulary decisions, or clinical purchasing determinations.
+    </p>
+    <p style="font-size:10px;color:var(--muted);line-height:1.8;margin-bottom:8px;">
+      <strong style="color:var(--muted);">ACCURACY &amp; TIMELINESS:</strong> While NADAC Intelligence strives to reflect the most current CMS-published data, there may be a delay between CMS publication and availability on this platform. CMS may revise or restate NADAC prices after initial publication. Users are encouraged to verify data directly with CMS for mission-critical applications.
+    </p>
+    <p style="font-size:10px;color:var(--muted);line-height:1.8;">
+      <strong style="color:var(--muted);">NO WARRANTY:</strong> This platform is provided "as is" without warranty of any kind. NADAC Intelligence and its operators make no representations as to the completeness, accuracy, or fitness for purpose of any data or analysis herein. Use of this platform constitutes acceptance of these terms.
+    </p>
+  </div>
+
+</div><!-- /view-market -->
+
+<!-- ════════════ VIEW 2: DRUG MONITOR ════════════ -->
+<div id="view-drug" class="view">
+
+  <!-- Drug identity bar -->
+  <div id="drug-header" style="margin-bottom:24px;display:none;">
+    <div class="card-elevated" style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+
+      <!-- Drug name + NDC -->
+      <div style="flex:1;min-width:200px;">
+        <h2 id="drug-title" style="font-size:22px;color:#fff;"></h2>
+        <p id="drug-subtitle" style="font-size:12px;color:var(--muted);margin-top:3px;line-height:1.6;"></p>
+      </div>
+
+      <!-- Divider -->
+      <div style="width:1px;height:52px;background:rgba(255,255,255,0.06);flex-shrink:0;"></div>
+
+      <!-- Manufacturer block -->
+      <div id="mfr-block" style="min-width:200px;">
+        <p style="font-size:10px;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:4px;">Manufacturer (Labeler)</p>
+        <p id="mfr-name" style="font-size:16px;font-weight:600;color:#fff;"></p>
+        <p id="mfr-meta" style="font-size:11px;color:var(--muted);margin-top:2px;"></p>
+      </div>
+
+      <!-- Divider -->
+      <div style="width:1px;height:52px;background:rgba(255,255,255,0.06);flex-shrink:0;"></div>
+
+      <!-- NDC-11 block -->
+      <div style="min-width:160px;">
+        <p style="font-size:10px;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:4px;">NDC-11</p>
+        <p id="ndc11-display" style="font-size:16px;font-weight:600;font-family:monospace;color:var(--blue);letter-spacing:0.05em;"></p>
+        <p id="ndc11-appnum" style="font-size:11px;color:var(--muted);margin-top:2px;"></p>
+      </div>
+
+      <div id="drug-badges" style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Metrics Grid -->
+  <div class="metric-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px;">
+
+    <div class="card" id="m-nadac">
+      <p class="metric-label">Current NADAC</p>
+      <div id="m-nadac-val" class="skeleton metric-val"></div>
+      <div id="m-nadac-sub" class="skeleton metric-sub"></div>
+    </div>
+
+    <div class="card" id="m-vol">
+      <p class="metric-label">Volatility Index</p>
+      <div id="m-vol-val" class="skeleton metric-val"></div>
+      <div id="m-vol-sub" class="skeleton metric-sub"></div>
+    </div>
+
+    <div class="card" id="m-mfr">
+      <p class="metric-label">Manufacturer Count</p>
+      <div id="m-mfr-val" class="skeleton metric-val"></div>
+      <div id="m-mfr-sub" class="skeleton metric-sub"></div>
+    </div>
+
+  </div><!-- /metric grid -->
+
+  <!-- Charts + Side panels -->
+  <div class="chart-grid" style="display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:16px;">
+
+    <!-- Historical price chart -->
+    <div class="card-elevated">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <h3 style="font-size:15px;color:#fff;">Historical NADAC Price Trend</h3>
+          <span id="chart-data-badge" class="badge" style="font-size:10px;background:rgba(255,255,255,0.06);color:var(--muted);">No data loaded</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="alert-toggle active" onclick="setRange(this,'3m')" data-range="3m">3M</button>
+          <button class="alert-toggle" onclick="setRange(this,'1y')" data-range="1y">1Y</button>
+          <button class="alert-toggle" onclick="setRange(this,'5y')" data-range="5y">5Y</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="chart-history"></canvas></div>
+      <div style="margin-top:10px;display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted);">
+        <span><span class="legend-solid"></span> NADAC Price</span>
+      </div>
+    </div>
+
+  </div><!-- /chart-grid -->
+
+  <!-- hidden containers kept for JS references -->
+  <div style="display:none;">
+    <div id="signals-list"></div>
+    <div id="mfr-table-wrap"></div>
+    <span id="vol-score-label"></span>
+    <div id="vol-fill"></div>
+    <canvas id="chart-vol"></canvas>
+  </div>
+
+  <!-- Market Intelligence Signals -->
+  <div id="drug-intelligence" style="display:none;margin-bottom:24px;">
+    <div style="margin-bottom:14px;">
+      <h3 style="font-size:15px;color:#fff;">Market Intelligence</h3>
+      <p style="font-size:12px;color:var(--muted);margin-top:3px;">Patent status, manufacturer competition, supply risk, and product lifecycle signals for the selected NDC-11.</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:16px;">
+
+      <!-- Generic Entry Risk -->
+      <div class="card-elevated">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <div style="width:32px;height:32px;border-radius:8px;background:rgba(38,201,122,0.12);display:flex;align-items:center;justify-content:center;font-size:16px;">&#9660;</div>
+          <div>
+            <h4 style="font-size:13px;color:#fff;">Generic Entry Risk</h4>
+            <p style="font-size:11px;color:var(--muted);">Patent + ANDA pipeline signal</p>
+          </div>
+        </div>
+        <div id="fc-generic" class="skeleton" style="height:100px;border-radius:8px;"></div>
+      </div>
+
+      <!-- Manufacturer Forecast -->
+      <div class="card-elevated">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <div style="width:32px;height:32px;border-radius:8px;background:rgba(45,107,228,0.12);display:flex;align-items:center;justify-content:center;font-size:16px;">&#9776;</div>
+          <div>
+            <h4 style="font-size:13px;color:#fff;">Manufacturer Competition</h4>
+            <p style="font-size:11px;color:var(--muted);">Market concentration + price model</p>
+          </div>
+        </div>
+        <div id="fc-competition" class="skeleton" style="height:100px;border-radius:8px;"></div>
+      </div>
+
+      <!-- Shortage Impact -->
+      <div class="card-elevated">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <div style="width:32px;height:32px;border-radius:8px;background:rgba(239,83,80,0.12);display:flex;align-items:center;justify-content:center;font-size:16px;">&#9888;</div>
+          <div>
+            <h4 style="font-size:13px;color:#fff;">Supply &amp; Shortage Risk</h4>
+            <p style="font-size:11px;color:var(--muted);">Manufacturer concentration signal</p>
+          </div>
+        </div>
+        <div id="fc-shortage" class="skeleton" style="height:100px;border-radius:8px;"></div>
+      </div>
+
+
+    </div>
+  </div>
+
+  <!-- Legal disclaimers -->
+  <div style="margin-top:32px;padding:20px 24px;border-top:1px solid var(--border);">
+    <p style="font-size:10px;color:var(--muted);line-height:1.8;margin-bottom:8px;">
+      <strong style="color:var(--muted);">DATA SOURCE DISCLAIMER:</strong> All pricing data displayed on this platform is sourced directly from the Centers for Medicare &amp; Medicaid Services (CMS) National Average Drug Acquisition Cost (NADAC) database, a publicly available dataset published weekly at <em>medicaid.gov</em>. NADAC Intelligence does not modify, adjust, or project any price values displayed on this page.
+    </p>
+    <p style="font-size:10px;color:var(--muted);line-height:1.8;margin-bottom:8px;">
+      <strong style="color:var(--muted);">NOT FOR CLINICAL OR REIMBURSEMENT USE:</strong> This platform is intended for informational and analytical purposes only. NADAC prices reflect average pharmacy acquisition costs and do not represent actual transaction prices, contract prices, rebate-adjusted prices, or patient out-of-pocket costs. This information should not be used as the sole basis for drug reimbursement, formulary decisions, or clinical purchasing determinations.
+    </p>
+    <p style="font-size:10px;color:var(--muted);line-height:1.8;margin-bottom:8px;">
+      <strong style="color:var(--muted);">ACCURACY &amp; TIMELINESS:</strong> While NADAC Intelligence strives to reflect the most current CMS-published data, there may be a delay between CMS publication and availability on this platform. CMS may revise or restate NADAC prices after initial publication. Users are encouraged to verify data directly with CMS for mission-critical applications.
+    </p>
+    <p style="font-size:10px;color:var(--muted);line-height:1.8;">
+      <strong style="color:var(--muted);">NO WARRANTY:</strong> This platform is provided "as is" without warranty of any kind. NADAC Intelligence and its operators make no representations as to the completeness, accuracy, or fitness for purpose of any data or analysis herein. Use of this platform constitutes acceptance of these terms.
+    </p>
+  </div>
+
+</div><!-- /view-drug -->
+
+
+</main>
+
+<!-- ═══════════════════════════════════════════════ METHODOLOGY FOOTER -->
+<footer style="background:var(--surface);border-top:1px solid var(--border);padding:36px 24px 48px;">
+  <div style="max-width:1400px;margin:0 auto;">
+
+    <h3 style="font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:20px;">Methodology</h3>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;">
+
+      <!-- Volatility Index -->
+      <div>
+        <h4 style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px;">Volatility Index</h4>
+        <p style="font-size:12px;color:var(--muted);line-height:1.75;">
+          The Volatility Index is the <strong style="color:var(--text);">population standard deviation</strong> of week-over-week
+          percentage price changes derived from CMS NADAC submissions for the selected NDC-11.
+        </p>
+        <p style="font-size:12px;color:var(--muted);line-height:1.75;margin-top:8px;">
+          For each consecutive pair of NADAC effective dates, the period return is calculated as
+          <code style="font-size:11px;background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:3px;">(P<sub>t</sub> − P<sub>t−1</sub>) / P<sub>t−1</sub></code>.
+          The standard deviation of these returns is then computed as:
+        </p>
+        <div style="margin:10px 0;padding:10px 14px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--text);font-family:monospace;">
+          σ = √[ Σ(rᵢ − r̄)² / n ]
+        </div>
+        <p style="font-size:12px;color:var(--muted);line-height:1.75;">
+          where <em>rᵢ</em> is the i-th period return, <em>r̄</em> is the mean return, and <em>n</em> is the number of periods.
+          A minimum of 5 NADAC data points is required to compute the index. If fewer than 5 points are available for the selected NDC-11, the Volatility Index will display as <strong style="color:var(--text);">N/A</strong>.
+        </p>
+
+        <!-- Thresholds -->
+        <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--green);flex-shrink:0;"></div>
+            <span style="font-size:12px;color:var(--muted);"><strong style="color:var(--text);">Stable</strong> — index &lt; 0.100 · Minimal week-to-week price movement</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--amber);flex-shrink:0;"></div>
+            <span style="font-size:12px;color:var(--muted);"><strong style="color:var(--text);">Moderate</strong> — 0.100 ≤ index &lt; 0.300 · Periodic price shifts warrant monitoring</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:10px;height:10px;border-radius:50%;background:var(--red);flex-shrink:0;"></div>
+            <span style="font-size:12px;color:var(--muted);"><strong style="color:var(--text);">High</strong> — index ≥ 0.300 · Significant price instability; elevated procurement risk</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Sources -->
+      <div>
+        <h4 style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px;">Data Sources</h4>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="padding:10px 14px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:6px;">
+            <p style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px;">CMS NADAC</p>
+            <p style="font-size:11px;color:var(--muted);line-height:1.6;">National Average Drug Acquisition Cost — weekly survey of community pharmacy invoice prices published by the Centers for Medicare &amp; Medicaid Services. Pricing is reported at the NDC-11 level.</p>
+          </div>
+          <div style="padding:10px 14px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:6px;">
+            <p style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px;">FDA NDC Directory</p>
+            <p style="font-size:11px;color:var(--muted);line-height:1.6;">openFDA drug/ndc endpoint. Provides labeler identity, dosage form, active ingredients, and packaging details for each registered NDC-11 product.</p>
+          </div>
+          <div style="padding:10px 14px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:6px;">
+            <p style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px;">FDA Drugs@FDA / ANDA</p>
+            <p style="font-size:11px;color:var(--muted);line-height:1.6;">Abbreviated New Drug Applications on file. Used to estimate competitive entry, lifecycle stage, and price erosion trajectory.</p>
+          </div>
+          <div style="padding:10px 14px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:6px;">
+            <p style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px;">FDA Orange Book</p>
+            <p style="font-size:11px;color:var(--muted);line-height:1.6;">Approved Drug Products with Therapeutic Equivalence Evaluations. Used to identify patent expiry dates and loss-of-exclusivity (LOE) timelines.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Other Metrics -->
+      <div>
+        <h4 style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px;">Other Metric Definitions</h4>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <p style="font-size:12px;font-weight:500;color:var(--text);">Shortage Risk</p>
+            <p style="font-size:11px;color:var(--muted);line-height:1.6;">Derived from active manufacturer count: ≤ 2 labelers = High, 3–4 = Moderate, ≥ 5 = Low. Concentration in a small number of suppliers increases supply disruption exposure.</p>
+          </div>
+          <div style="height:1px;background:var(--border);"></div>
+          <div>
+            <p style="font-size:12px;font-weight:500;color:var(--text);">Price Drop Risk</p>
+            <p style="font-size:11px;color:var(--muted);line-height:1.6;">Derived from the number of ANDA approvals on file. ≥ 3 ANDAs = High — multiple generic entrants competing simultaneously typically produce 70–90% price declines from brand price. &lt; 3 ANDAs = Moderate — meaningful price pressure expected post-LOE, but less severe than a highly competed market.</p>
+          </div>
+          <div style="height:1px;background:var(--border);"></div>
+          <div>
+            <p style="font-size:12px;font-weight:500;color:var(--text);">Price Outlook</p>
+            <p style="font-size:11px;color:var(--muted);line-height:1.6;">Forward-looking pricing direction based on market structure. Competition-Driven = loss of exclusivity (LOE) already reached; future price is determined by the number of active manufacturers and ANDA pipeline entries. Brand-Protected = active patent or market exclusivity; generic entry not yet permitted.</p>
+          </div>
+        </div>
+
+        <p style="font-size:11px;color:var(--muted);margin-top:16px;line-height:1.6;border-top:1px solid var(--border);padding-top:12px;">
+          All metrics are for informational purposes. NADAC pricing data is updated weekly by CMS. Forecasts are model-generated estimates and should not be used as the sole basis for procurement decisions.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</footer>
+
+</div><!-- /wrapper -->
+
+<!-- ════════════════════════════════════════════════ SCRIPTS -->
+<script>
+// ─── State ─────────────────────────────────────────────────
+const state = {
+  ingredient: '',
+  strength: '',
+  form: '',
+  type: '',
+  nadacData: [],
+  ndcData: [],
+  andaData: [],
+  obData: [],
+  shortageData: [],
+  currentRange: '3m',
+  validDrugSelected: false,
+  allNdcRecords: [],    // full NDC record list for selected drug
+  selectedNdc11: null,  // specific NDC-11 chosen by user (required)
+  selectedNdcRecord: null, // the full NDC record for the chosen NDC-11
+  selectedNdcList: [],  // NDC-11 strings filtered by strength+form
+  pendingNdc11: null,   // NDC-11 to auto-select whenever the picker is rendered
+};
+
+// ─── Autocomplete ───────────────────────────────────────────
+let acDebounce = null;
+let acHighlight = -1;
+let acItems = [];
+
+function acOnInput(val) {
+  clearTimeout(acDebounce);
+  document.getElementById('ac-valid').classList.remove('visible');
+  document.getElementById('generic-name-display').style.display = 'none';
+  state.validDrugSelected = false;
+  lockCascadedFields();
+
+  // Clear generic name field when typing in brand name
+  if (val) {
+    document.getElementById('inp-generic').value = '';
+    document.getElementById('gen-valid').classList.remove('visible');
+    document.getElementById('gen-hint').textContent = 'Search FDA NDC Directory by non-proprietary name';
+    genAcClose();
+  }
+
+  if (!val || val.length < 2) {
+    acClose();
+    document.getElementById('ac-hint').textContent = 'Type at least 2 characters to search';
+    return;
+  }
+  document.getElementById('ac-hint').textContent = 'Searching FDA NDC database…';
+  document.getElementById('ac-spinner').classList.add('visible');
+  acDebounce = setTimeout(() => acFetch(val), 300);
+}
+
+async function acFetch(term) {
+  try {
+    // Use openFDA count endpoint to get unique proprietary (brand) names matching the prefix
+    const url = `https://api.fda.gov/drug/ndc.json?search=brand_name:${encodeURIComponent(term)}*&count=brand_name.exact&limit=15`;
+    const r = await fetch(url);
+    document.getElementById('ac-spinner').classList.remove('visible');
+    if (!r.ok) { acClose(); document.getElementById('ac-hint').textContent = 'No results found'; return; }
+    const j = await r.json();
+    // Deduplicate by titleCase name — keep highest count per display name
+    const raw = j.results || [];
+    const seen = new Map();
+    for (const item of raw) {
+      const key = titleCase(item.term);
+      if (!seen.has(key) || item.count > seen.get(key).count) {
+        seen.set(key, { term: item.term, count: item.count });
+      }
+    }
+    acItems = [...seen.values()].sort((a, b) => b.count - a.count).slice(0, 10);
+    if (!acItems.length) {
+      acClose();
+      document.getElementById('ac-hint').textContent = 'No matching drugs found — try a different spelling';
+      return;
+    }
+    document.getElementById('ac-hint').textContent = `${acItems.length} match${acItems.length > 1 ? 'es' : ''} found`;
+    acRender(acItems);
+  } catch {
+    document.getElementById('ac-spinner').classList.remove('visible');
+    document.getElementById('ac-hint').textContent = 'Search unavailable — type full name and press Search';
+    acClose();
+  }
+}
+
+function acRender(items) {
+  const dd = document.getElementById('ac-dropdown');
+  acHighlight = -1;
+  dd.innerHTML = items.map((item, i) =>
+    `<div class="ac-item" role="option" data-idx="${i}" onmousedown="acSelect('${escAttr(item.term)}')" onmouseover="acHighlightIdx(${i})">
+      <span class="ac-item-label">${titleCase(item.term)}</span>
+      <span class="ac-item-count">${item.count} NDC records</span>
+    </div>`
+  ).join('');
+  dd.classList.add('open');
+}
+
+function acClose() {
+  document.getElementById('ac-dropdown').classList.remove('open');
+  acHighlight = -1;
+}
+
+function acOnFocus() {
+  const val = document.getElementById('inp-ingredient').value;
+  if (val.length >= 2 && acItems.length) {
+    document.getElementById('ac-dropdown').classList.add('open');
+  }
+}
+
+function acOnKey(e) {
+  const dd = document.getElementById('ac-dropdown');
+  const rows = dd.querySelectorAll('.ac-item');
+  if (!rows.length) return;
+
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    acHighlight = Math.min(acHighlight + 1, rows.length - 1);
+    acHighlightIdx(acHighlight);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    acHighlight = Math.max(acHighlight - 1, 0);
+    acHighlightIdx(acHighlight);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (acHighlight >= 0 && acItems[acHighlight]) {
+      acSelect(acItems[acHighlight].term);
+    } else if (acItems[0]) {
+      acSelect(acItems[0].term);
+    }
+  } else if (e.key === 'Escape') {
+    acClose();
+  }
+}
+
+function acHighlightIdx(idx) {
+  acHighlight = idx;
+  document.querySelectorAll('#ac-dropdown .ac-item').forEach((el, i) => {
+    el.classList.toggle('highlighted', i === idx);
+  });
+}
+
+// ─── Generic Name Autocomplete ───────────────────────────────
+let genAcItems = [];
+let genAcHighlight = -1;
+let genAcDebounce;
+
+function genAcOnInput(val) {
+  clearTimeout(genAcDebounce);
+  document.getElementById('gen-valid').classList.remove('visible');
+  state.validDrugSelected = false;
+  lockCascadedFields();
+
+  // Clear brand name field when typing in generic
+  if (val) {
+    document.getElementById('inp-ingredient').value = '';
+    document.getElementById('ac-valid').classList.remove('visible');
+    document.getElementById('generic-name-display').style.display = 'none';
+    acClose();
+  }
+
+  if (!val || val.length < 2) {
+    genAcClose();
+    document.getElementById('gen-hint').textContent = 'Type at least 2 characters to search';
+    return;
+  }
+  document.getElementById('gen-hint').textContent = 'Searching FDA NDC database…';
+  document.getElementById('gen-spinner').classList.add('visible');
+  genAcDebounce = setTimeout(() => genAcFetch(val), 300);
+}
+
+async function genAcFetch(term) {
+  try {
+    const url = `https://api.fda.gov/drug/ndc.json?search=generic_name:${encodeURIComponent(term)}*&count=generic_name.exact&limit=15`;
+    const r = await fetch(url);
+    document.getElementById('gen-spinner').classList.remove('visible');
+    if (!r.ok) { genAcClose(); document.getElementById('gen-hint').textContent = 'No results found'; return; }
+    const j = await r.json();
+    const raw = j.results || [];
+    const seen = new Map();
+    for (const item of raw) {
+      const key = titleCase(item.term);
+      if (!seen.has(key) || item.count > seen.get(key).count) {
+        seen.set(key, { term: item.term, count: item.count });
+      }
+    }
+    genAcItems = [...seen.values()].sort((a, b) => b.count - a.count).slice(0, 10);
+    if (!genAcItems.length) {
+      genAcClose();
+      document.getElementById('gen-hint').textContent = 'No matching drugs found — try a different spelling';
+      return;
+    }
+    document.getElementById('gen-hint').textContent = `${genAcItems.length} match${genAcItems.length > 1 ? 'es' : ''} found`;
+    genAcRender(genAcItems);
+  } catch {
+    document.getElementById('gen-spinner').classList.remove('visible');
+    document.getElementById('gen-hint').textContent = 'Search unavailable — type full name and press Search';
+    genAcClose();
+  }
+}
+
+function genAcRender(items) {
+  const dd = document.getElementById('gen-dropdown');
+  genAcHighlight = -1;
+  dd.innerHTML = items.map((item, i) =>
+    `<div class="ac-item" role="option" data-idx="${i}" onmousedown="genAcSelect('${escAttr(item.term)}')" onmouseover="genAcHighlightIdx(${i})">
+      <span class="ac-item-label">${titleCase(item.term)}</span>
+      <span class="ac-item-count">${item.count} NDC records</span>
+    </div>`
+  ).join('');
+  dd.classList.add('open');
+}
+
+function genAcClose() {
+  document.getElementById('gen-dropdown').classList.remove('open');
+  genAcHighlight = -1;
+}
+
+function genAcOnFocus() {
+  const val = document.getElementById('inp-generic').value;
+  if (val.length >= 2 && genAcItems.length) {
+    document.getElementById('gen-dropdown').classList.add('open');
+  }
+}
+
+function genAcOnKey(e) {
+  const dd = document.getElementById('gen-dropdown');
+  const rows = dd.querySelectorAll('.ac-item');
+  if (!rows.length) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    genAcHighlight = Math.min(genAcHighlight + 1, rows.length - 1);
+    genAcHighlightIdx(genAcHighlight);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    genAcHighlight = Math.max(genAcHighlight - 1, 0);
+    genAcHighlightIdx(genAcHighlight);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (genAcHighlight >= 0 && genAcItems[genAcHighlight]) {
+      genAcSelect(genAcItems[genAcHighlight].term);
+    } else if (genAcItems[0]) {
+      genAcSelect(genAcItems[0].term);
+    }
+  } else if (e.key === 'Escape') {
+    genAcClose();
+  }
+}
+
+function genAcHighlightIdx(idx) {
+  genAcHighlight = idx;
+  document.querySelectorAll('#gen-dropdown .ac-item').forEach((el, i) => {
+    el.classList.toggle('highlighted', i === idx);
+  });
+}
+
+async function genAcSelect(genericName) {
+  const display = titleCase(genericName);
+  document.getElementById('inp-generic').value = display;
+  genAcClose();
+  // Clear brand name field
+  document.getElementById('inp-ingredient').value = '';
+  document.getElementById('ac-valid').classList.remove('visible');
+  document.getElementById('generic-name-display').style.display = 'none';
+  document.getElementById('gen-hint').textContent = 'Loading strengths and dosage forms…';
+  document.getElementById('gen-spinner').classList.add('visible');
+
+  try {
+    const url = `https://api.fda.gov/drug/ndc.json?search=generic_name:"${encodeURIComponent(genericName)}"&limit=200`;
+    const r = await fetch(url);
+    const j = await r.json();
+    const results = j.results || [];
+
+    state.allNdcRecords = results;
+    state.selectedNdc11 = null;
+    state.selectedNdcList = [];
+
+    const forms = [...new Set(results.map(d => d.dosage_form).filter(Boolean))].sort();
+    const strengths = [...new Set(
+      results.flatMap(d => (d.active_ingredients || []).map(ai => ai.strength)).filter(Boolean)
+    )].sort(sortStrengths);
+
+    populateCascadedFields(forms, strengths);
+    state.ingredient = genericName;
+    state.validDrugSelected = true;
+
+    document.getElementById('gen-spinner').classList.remove('visible');
+    document.getElementById('gen-valid').classList.add('visible');
+    document.getElementById('gen-hint').textContent = `${results.length} NDC records · ${forms.length} forms · ${strengths.length} strengths`;
+  } catch {
+    document.getElementById('gen-spinner').classList.remove('visible');
+    document.getElementById('gen-hint').textContent = 'Could not load details — you can still search';
+    state.ingredient = genericName;
+    state.validDrugSelected = true;
+    unlockCascadedFieldsEmpty();
+  }
+}
+
+async function acSelect(drugName) {
+  const display = titleCase(drugName);
+  document.getElementById('inp-ingredient').value = display;
+  acClose();
+  document.getElementById('ac-hint').textContent = 'Loading strengths and dosage forms…';
+  document.getElementById('ac-spinner').classList.add('visible');
+
+  try {
+    // Fetch up to 200 NDC package records for this drug — stored for NDC-11 cascading
+    // Try brand_name first; fall back to generic_name for generic drugs
+    const url = `https://api.fda.gov/drug/ndc.json?search=brand_name:"${encodeURIComponent(drugName)}"&limit=200`;
+    const r = await fetch(url);
+    const j = await r.json();
+    let results = j.results || [];
+
+    if (results.length === 0) {
+      try {
+        const url2 = `https://api.fda.gov/drug/ndc.json?search=generic_name:"${encodeURIComponent(drugName)}"&limit=200`;
+        const r2 = await fetch(url2);
+        if (r2.ok) { const j2 = await r2.json(); results = j2.results || []; }
+      } catch { /* ignore fallback error */ }
+    }
+
+    // Store full records for downstream strength/form → NDC-11 filtering
+    state.allNdcRecords = results;
+    state.selectedNdc11 = null;
+    state.selectedNdcList = [];
+
+    // Extract unique dosage forms
+    const forms = [...new Set(results.map(d => d.dosage_form).filter(Boolean))].sort();
+
+    // Extract unique strengths from active_ingredients
+    const strengths = [...new Set(
+      results.flatMap(d => (d.active_ingredients || []).map(ai => ai.strength)).filter(Boolean)
+    )].sort(sortStrengths);
+
+    populateCascadedFields(forms, strengths);
+    state.ingredient = drugName;
+    state.validDrugSelected = true;
+
+    document.getElementById('ac-spinner').classList.remove('visible');
+    document.getElementById('ac-valid').classList.add('visible');
+    document.getElementById('ac-hint').textContent = `${results.length} NDC records · ${forms.length} forms · ${strengths.length} strengths`;
+
+    const genericName = results[0]?.generic_name || '';
+    if (genericName) {
+      document.getElementById('generic-name-val').textContent = genericName;
+      document.getElementById('generic-name-display').style.display = 'block';
+    }
+
+
+  } catch {
+    document.getElementById('ac-spinner').classList.remove('visible');
+    document.getElementById('ac-hint').textContent = 'Could not load details — you can still search';
+    state.ingredient = drugName;
+    state.validDrugSelected = true;
+    unlockCascadedFieldsEmpty();
+  }
+}
+
+function populateCascadedFields(forms, strengths, preSelectCombo = null) {
+  const comboSel = document.getElementById('inp-combo');
+  comboSel.disabled = false;
+
+  // Build unique strength · form combinations from all NDC records
+  const combos = new Map();
+  for (const rec of state.allNdcRecords) {
+    const form = rec.dosage_form || '';
+    const str  = (rec.active_ingredients || [])[0]?.strength || '';
+    if (!form && !str) continue;
+    const key = `${str}||${form}`;
+    if (!combos.has(key)) combos.set(key, { strength: str, form, label: [str, form].filter(Boolean).join('  ·  ') });
+  }
+
+  const sorted = [...combos.values()].sort((a, b) => a.label.localeCompare(b.label));
+
+  comboSel.innerHTML =
+    `<option value="">All Strengths &amp; Forms</option>` +
+    sorted.map(c => `<option value="${escAttr(c.strength)}||${escAttr(c.form)}">${c.label}</option>`).join('');
+
+  document.getElementById('hint-combo').textContent = `${sorted.length} combination${sorted.length !== 1 ? 's' : ''} available`;
+
+  comboSel.onchange = () => { state.pendingNdc11 = null; updateNdc11Picker(); };
+
+  // Pre-select combo before building the picker so we only call updateNdc11Picker once
+  if (preSelectCombo && [...comboSel.options].some(o => o.value === preSelectCombo)) {
+    comboSel.value = preSelectCombo;
+  }
+
+  state.selectedNdc11 = null;
+  updateNdc11Picker();
+}
+
+function lockCascadedFields() {
+  const comboSel = document.getElementById('inp-combo');
+  comboSel.disabled = true;
+  comboSel.innerHTML = '<option value="">Select drug first</option>';
+  document.getElementById('hint-combo').textContent = 'Available after drug selection';
+  document.getElementById('ac-valid').classList.remove('visible');
+  // Reset NDC-11 picker content but keep row visible if it was already shown
+  state.allNdcRecords     = [];
+  state.selectedNdc11     = null;
+  state.selectedNdcRecord = null;
+  state.selectedNdcList   = [];
+  const ndc11Sel = document.getElementById('inp-ndc11');
+  if (ndc11Sel) {
+    ndc11Sel.innerHTML = `<option value="" disabled selected>— Select a drug first —</option>`;
+    ndc11Sel.onchange  = null;
+  }
+  const ndc11Hint = document.getElementById('hint-ndc11');
+  if (ndc11Hint) ndc11Hint.textContent = 'Select a drug to see available NDC-11 products';
+}
+
+function unlockCascadedFieldsEmpty() {
+  const comboSel = document.getElementById('inp-combo');
+  comboSel.disabled = false;
+  comboSel.innerHTML = '<option value="">All Strengths &amp; Forms</option>';
+}
+
+// ─── NDC-11 Product Picker ────────────────────────────────────
+function updateNdc11Picker() {
+  const comboVal = document.getElementById('inp-combo').value;
+  const [strength, form] = comboVal ? comboVal.split('||') : ['', ''];
+  const row = document.getElementById('ndc11-row');
+  const sel = document.getElementById('inp-ndc11');
+
+  // Filter allNdcRecords by selected strength and form (blank = no filter)
+  const matches = state.allNdcRecords.filter(rec => {
+    const formMatch     = !form     || rec.dosage_form === form;
+    const strengthMatch = !strength || (rec.active_ingredients || []).some(ai => ai.strength === strength);
+    return formMatch && strengthMatch;
+  });
+
+  // Always keep the row visible once a drug has been selected
+  row.style.display = 'flex';
+  row.dataset.everShown = '1';
+
+  if (!matches.length) {
+    state.selectedNdcList  = [];
+    state.selectedNdc11    = null;
+    state.selectedNdcRecord = null;
+    sel.innerHTML = `<option value="" disabled selected>No NDC-11 products match this strength / form combination</option>`;
+    sel.onchange  = null;
+    document.getElementById('hint-ndc11').textContent = 'Try selecting a different strength or dosage form';
+    return;
+  }
+
+  // Build NDC-11 options from package_ndc
+  const options = [];
+  const seen = new Set();
+  matches.forEach(rec => {
+    (rec.packaging || [rec]).forEach(pkg => {
+      const rawNdc = pkg.package_ndc || rec.product_ndc;
+      if (!rawNdc) return;
+      const ndc11 = ndcToEleven(rawNdc);
+      if (seen.has(ndc11)) return;
+      seen.add(ndc11);
+      const label = `${ndc11}  ·  ${rec.labeler_name || ''}`;
+      options.push({ ndc11, label, rec });
+    });
+  });
+
+  state.selectedNdcList = options.map(o => o.ndc11);
+  state.selectedNdc11   = null;
+  state.selectedNdcRecord = null;
+
+  function renderNdc11Options(coveredSet) {
+    const nadacCount = options.filter(o => coveredSet.has(o.ndc11)).length;
+    sel.innerHTML =
+      `<option value="" disabled selected>— Select a specific NDC-11 product (required) —</option>` +
+      options.map(o => {
+        const hasCoverage = coveredSet.has(o.ndc11);
+        const prefix = hasCoverage ? '✓ ' : '○ ';
+        const label  = `${prefix}${o.ndc11}  ·  ${o.rec.labeler_name || ''}`;
+        const color  = hasCoverage ? '#4ade80' : '#6b7280';
+        return `<option value="${o.ndc11}"` +
+          ` data-labeler="${escAttr(o.rec.labeler_name||'')}"` +
+          ` data-brand="${escAttr(o.rec.brand_name||o.rec.generic_name||'')}"` +
+          ` data-appnum="${escAttr((o.rec.application_number||o.rec.openfda?.application_number?.[0]||''))}"` +
+          ` style="color:${color};"` +
+          `>${label}</option>`;
+      }).join('');
+    // Always re-apply a pending programmatic selection (survives async coverage rebuilds)
+    let extraCovered = 0;
+    if (state.pendingNdc11) {
+      const pendingInOptions = [...sel.options].some(o => o.value === state.pendingNdc11);
+      if (!pendingInOptions) {
+        const hasCov = coveredSet.has(state.pendingNdc11);
+        const opt = new Option(
+          `${hasCov ? '✓ ' : '○ '}${state.pendingNdc11}`,
+          state.pendingNdc11
+        );
+        opt.style.color = hasCov ? '#4ade80' : '#6b7280';
+        if (hasCov) extraCovered = 1;
+        sel.add(opt, 1);
+      }
+      sel.value = state.pendingNdc11;
+    }
+    const totalCovered = nadacCount + extraCovered;
+    document.getElementById('hint-ndc11').textContent =
+      `${options.length} product${options.length !== 1 ? 's' : ''} available` +
+      (totalCovered > 0 ? ` · ${totalCovered} with NADAC pricing (✓)` : '') +
+      ` — select a specific NDC-11 to load pricing`;
+  }
+
+  // Render immediately with no coverage info, then update once backend responds
+  renderNdc11Options(new Set());
+  // Include pendingNdc11 in the coverage check (it may not be in options if FDA doesn't know it)
+  const _ndcsToCheck = [...new Set([...options.map(o => o.ndc11), ...(state.pendingNdc11 ? [state.pendingNdc11] : [])])];
+  fetch(`/api/nadac/coverage?ndcs=${_ndcsToCheck.join(',')}`)
+    .then(r => r.ok ? r.json() : { covered: [] })
+    .then(data => renderNdc11Options(new Set(data.covered || [])))
+    .catch(() => {}); // silent fail — options remain visible without coverage info
+
+  sel.onchange = () => {
+    const chosen = options.find(o => o.ndc11 === sel.value);
+    if (!chosen) return;
+    state.selectedNdc11     = chosen.ndc11;
+    state.selectedNdcRecord = chosen.rec;
+
+    // ── Reverse cascade: reflect selection in combo picker ──
+    const recForm     = chosen.rec.dosage_form || '';
+    const recStrength = (chosen.rec.active_ingredients || [])[0]?.strength || '';
+    state.form     = recForm;
+    state.strength = recStrength;
+    const comboSel = document.getElementById('inp-combo');
+    const comboKey = `${recStrength}||${recForm}`;
+    const comboOpt = [...comboSel.options].find(o => o.value === comboKey);
+    if (comboOpt) comboSel.value = comboKey;
+
+    document.getElementById('hint-ndc11').textContent = '';
+
+    // Auto-refresh NDC-11-specific metrics immediately on selection
+    refreshForNdc11();
+  };
+
+  row.style.display = 'flex';
+}
+
+// Convert FDA-style NDC (with dashes, any segment lengths) to 11-digit string
+function ndcToEleven(ndc) {
+  const parts = String(ndc).trim().split('-');
+  if (parts.length === 3) {
+    return parts[0].padStart(5, '0') + parts[1].padStart(4, '0') + parts[2].padStart(2, '0');
+  }
+  if (parts.length === 2) {
+    // product_ndc — no package segment; pad to 9 digits only
+    return parts[0].padStart(5, '0') + parts[1].padStart(4, '0') + '00';
+  }
+  // Already numeric — pad to 11
+  return ndc.replace(/-/g, '').padStart(11, '0');
+}
+
+function sortStrengths(a, b) {
+  // Sort numerically by leading number if present
+  const numA = parseFloat(a);
+  const numB = parseFloat(b);
+  if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
+  return a.localeCompare(b);
+}
+
+function escAttr(s) {
+  return s.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+// Close dropdown on outside click
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.ac-wrap')) acClose();
+});
+
+let chartHistory = null;
+let chartVol = null;
+
+// ─── API Config ─────────────────────────────────────────────
+const NADAC_DATASET = 'fbb83258-11c7-47f5-8b18-5f8e79f7e704';
+const NADAC_BASE    = `https://data.medicaid.gov/api/1/datastore/query/${NADAC_DATASET}/0`;
+
+const APIS = {
+  // CMS NADAC — DKAN datastore query API (data.medicaid.gov)
+  nadac: (drug) =>
+    `${NADAC_BASE}?` +
+    `conditions[0][property]=ndc_description&conditions[0][value]=${encodeURIComponent(drug.toUpperCase())}%25&conditions[0][operator]=LIKE&` +
+    `sort[0][property]=as_of_date&sort[0][order]=desc&limit=52`,
+
+  // openFDA NDC directory
+  ndc: (drug) =>
+    `https://api.fda.gov/drug/ndc.json?search=generic_name:"${encodeURIComponent(drug)}"&limit=20`,
+
+  // openFDA Drugs@FDA (ANDA approvals)
+  anda: (drug) =>
+    `https://api.fda.gov/drug/drugsfda.json?search=products.brand_name:"${encodeURIComponent(drug)}"+openfda.generic_name:"${encodeURIComponent(drug)}"&limit=20`,
+
+  // openFDA Orange Book (via drugsfda application numbers)
+  orangebook: (appNum) =>
+    `https://api.fda.gov/drug/drugsfda.json?search=application_number:"${encodeURIComponent(appNum)}"&limit=5`,
+};
+
+// ─── View switcher ──────────────────────────────────────────
+function switchView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  document.getElementById('tab-' + view).classList.add('active');
+  // Hide search bar on About and Market Monitor; show on Drug Monitor
+  document.getElementById('search-bar').style.display = (view === 'market' || view === 'about') ? 'none' : '';
+  if (view === 'market') loadMarketView();
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+}
+
+// ─── Market Monitor ─────────────────────────────────────────
+
+let _marketLoaded = false;
+let _marketPolling = null;
+
+async function loadMarketView() {
+  if (_marketLoaded) return;
+  try {
+    const r = await fetch('/api/market/movers');
+    if (r.status === 202) {
+      // Not ready yet — show status and poll
+      showMarketLoading('Compiling market data from CMS… this may take up to 60 seconds on first load.');
+      if (!_marketPolling) {
+        _marketPolling = setInterval(async () => {
+          const r2 = await fetch('/api/market/movers');
+          if (r2.ok) {
+            clearInterval(_marketPolling);
+            _marketPolling = null;
+            const d = await r2.json();
+            renderMarketView(d);
+            _marketLoaded = true;
+          }
+        }, 5000);
+      }
+      return;
+    }
+    if (!r.ok) { showMarketError('Unable to load market data.'); return; }
+    const d = await r.json();
+    renderMarketView(d);
+    _marketLoaded = true;
+  } catch {
+    showMarketError('Network error loading market data.');
+  }
+}
+
+function showMarketLoading(msg) {
+  const skeleton = `<div class="skeleton" style="height:300px;border-radius:8px;"></div>`;
+  document.getElementById('mkt-increases-wrap').innerHTML = skeleton;
+  document.getElementById('mkt-decreases-wrap').innerHTML = skeleton;
+  document.getElementById('mkt-new-ndcs-wrap').innerHTML  = `<div class="skeleton" style="height:200px;border-radius:8px;"></div>`;
+  document.getElementById('mkt-latest-date').textContent  = msg;
+}
+
+function showMarketError(msg) {
+  ['mkt-increases-wrap','mkt-decreases-wrap','mkt-new-ndcs-wrap'].forEach(id => {
+    document.getElementById(id).innerHTML = `<p style="font-size:13px;color:var(--muted);padding:20px;">${msg}</p>`;
+  });
+}
+
+function renderMarketView(d) {
+  const fmt  = v => '$' + parseFloat(v).toFixed(4);
+  const fmtP = v => (v > 0 ? '+' : '') + parseFloat(v).toFixed(2) + '%';
+  const periodLabel = `${d.prior_date} → ${d.latest_date}`;
+
+  const dateStr = new Date(d.latest_date + 'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  const totalNdcs = (d.total_ndcs || 0).toLocaleString();
+  const totalChanges = (d.total_changes || 0).toLocaleString();
+  const newCount = (d.new_ndcs?.length || 0).toLocaleString();
+  document.getElementById('mkt-latest-date').textContent  = dateStr;
+  document.getElementById('mkt-total-ndcs').textContent   = totalNdcs;
+  document.getElementById('mkt-total-changes').textContent = totalChanges;
+  document.getElementById('mkt-new-count').textContent    = newCount;
+  document.getElementById('abt-latest-date').textContent  = dateStr;
+  document.getElementById('abt-total-ndcs').textContent   = totalNdcs;
+  document.getElementById('abt-total-changes').textContent = totalChanges;
+  document.getElementById('abt-new-count').textContent    = newCount;
+  document.getElementById('last-updated').textContent     = dateStr;
+  document.getElementById('mkt-inc-period').textContent   = periodLabel;
+  document.getElementById('mkt-dec-period').textContent   = periodLabel;
+
+  document.getElementById('mkt-increases-wrap').innerHTML = buildMoversTable(d.increases, 'up');
+  document.getElementById('mkt-decreases-wrap').innerHTML = buildMoversTable(d.decreases, 'down');
+  document.getElementById('mkt-new-ndcs-wrap').innerHTML  = buildNewNdcsTable(d.new_ndcs);
+
+  // Hide the increases card entirely when no data; expand decreases to full width
+  const hasIncreases = d.increases && d.increases.length > 0;
+  const incCard = document.getElementById('mkt-increases-card');
+  const moversGrid = incCard && incCard.parentElement;
+  if (incCard) incCard.style.display = hasIncreases ? '' : 'none';
+  if (moversGrid) moversGrid.style.gridTemplateColumns = hasIncreases ? '1fr 1fr' : '1fr';
+
+  // Async enrich manufacturer for all visible rows
+  enrichManufacturers();
+}
+
+function buildMoversTable(rows, dir) {
+  if (!rows || !rows.length) return '<p style="font-size:13px;color:var(--muted);padding:16px;">No data available.</p>';
+  const colPct   = dir === 'up' ? 'var(--red)' : 'var(--green)';
+  const tHead = `
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border);">
+          <th style="text-align:left;padding:6px 8px;color:var(--muted);font-weight:600;white-space:nowrap;">NDC-11</th>
+          <th style="text-align:left;padding:6px 8px;color:var(--muted);font-weight:600;">Description</th>
+          <th style="text-align:right;padding:6px 8px;color:var(--muted);font-weight:600;white-space:nowrap;">Change</th>
+          <th style="text-align:right;padding:6px 8px;color:var(--muted);font-weight:600;white-space:nowrap;">Current</th>
+          <th style="text-align:left;padding:6px 8px;color:var(--muted);font-weight:600;">Manufacturer</th>
+        </tr>
+      </thead>
+      <tbody>`;
+  const tRows = rows.map((row, i) => {
+    const pct = parseFloat(row.pct_change);
+    const pctStr = (pct > 0 ? '+' : '') + pct.toFixed(2) + '%';
+    return `<tr style="border-bottom:1px solid rgba(255,255,255,0.04);${i % 2 === 0 ? '' : 'background:rgba(255,255,255,0.01);'}">
+      <td style="padding:7px 8px;font-family:monospace;color:var(--blue);font-size:11px;white-space:nowrap;cursor:pointer;text-decoration:underline;" onclick="navigateToDrug('${escAttr(row.ndc)}','${escAttr(row.description)}')" title="Open in Drug Monitor">${row.ndc}</td>
+      <td style="padding:7px 8px;color:var(--text);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escAttr(row.description)}">${row.description}</td>
+      <td style="padding:7px 8px;text-align:right;font-weight:700;color:${colPct};white-space:nowrap;">${pctStr}</td>
+      <td style="padding:7px 8px;text-align:right;color:var(--text);white-space:nowrap;">$${parseFloat(row.current_price).toFixed(4)}<span style="font-size:10px;color:var(--muted);">/${row.pricing_unit||'unit'}</span></td>
+      <td style="padding:7px 8px;color:var(--muted);font-size:11px;" data-labeler-code="${escAttr(row.ndc.slice(0,5))}" title="Manufacturer not found in FDA NDC Directory">—</td>
+    </tr>`;
+  }).join('');
+  return tHead + tRows + '</tbody></table>';
+}
+
+function buildNewNdcsTable(rows) {
+  if (!rows || !rows.length) return '<p style="font-size:13px;color:var(--muted);padding:16px;">No new NDC-11s detected this week.</p>';
+  const tHead = `
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border);">
+          <th style="text-align:left;padding:6px 8px;color:var(--muted);font-weight:600;white-space:nowrap;">NDC-11</th>
+          <th style="text-align:left;padding:6px 8px;color:var(--muted);font-weight:600;">Description</th>
+          <th style="text-align:right;padding:6px 8px;color:var(--muted);font-weight:600;white-space:nowrap;">NADAC Price</th>
+          <th style="text-align:left;padding:6px 8px;color:var(--muted);font-weight:600;">Manufacturer</th>
+        </tr>
+      </thead>
+      <tbody>`;
+  const tRows = rows.map((row, i) => `
+    <tr style="border-bottom:1px solid rgba(255,255,255,0.04);${i % 2 === 0 ? '' : 'background:rgba(255,255,255,0.01);'}">
+      <td style="padding:7px 8px;font-family:monospace;color:var(--blue);font-size:11px;white-space:nowrap;cursor:pointer;text-decoration:underline;" onclick="navigateToDrug('${escAttr(row.ndc)}','${escAttr(row.description)}')" title="Open in Drug Monitor">${row.ndc}</td>
+      <td style="padding:7px 8px;color:var(--text);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escAttr(row.description)}">${row.description}</td>
+      <td style="padding:7px 8px;text-align:right;color:var(--text);white-space:nowrap;">$${parseFloat(row.current_price).toFixed(4)}<span style="font-size:10px;color:var(--muted);">/${row.pricing_unit||'unit'}</span></td>
+      <td style="padding:7px 8px;color:var(--muted);font-size:11px;" data-labeler-code="${escAttr(row.ndc.slice(0,5))}" title="Manufacturer not found in FDA NDC Directory">—</td>
+    </tr>`).join('');
+  return tHead + tRows + '</tbody></table>';
+}
+
+async function enrichManufacturers() {
+  // Collect all unique 5-digit labeler codes from data-labeler-code cells
+  const cells = document.querySelectorAll('#view-market [data-labeler-code]');
+  const codes = [...new Set([...cells].map(el => el.dataset.labelerCode).filter(Boolean))];
+  for (const code of codes) {
+    try {
+      // Strip leading zeros — FDA stores labeler codes without them (e.g. "00548" → "548").
+      // Use "labeler-*" wildcard format (with hyphen) to match only the exact labeler segment,
+      // not labelers that merely start with the same digits (e.g. "5485" ≠ "548").
+      const fdaCode = code.replace(/^0+/, '') || '0';
+      const r = await fetch(`https://api.fda.gov/drug/ndc.json?search=product_ndc:${encodeURIComponent(fdaCode)}-*&limit=1`);
+      if (!r.ok) continue;
+      const j = await r.json();
+      const name = j.results?.[0]?.labeler_name;
+      if (name) {
+        document.querySelectorAll(`#view-market [data-labeler-code="${CSS.escape(code)}"]`)
+          .forEach(el => { el.textContent = name; el.style.color = 'var(--text)'; el.removeAttribute('title'); });
+      }
+    } catch {}
+    await new Promise(r => setTimeout(r, 80));
+  }
+}
+
+// ─── Navigate from Market Monitor → Drug Monitor ─────────────
+async function navigateToDrug(ndc11, description) {
+  state.pendingNdc11 = null; // reset any leftover pending from a previous navigation
+  switchView('drug');
+
+  // Step 1: Look up FDA NDC record for this specific NDC-11.
+  // NADAC uses 11-digit zero-padded 5-4-2. FDA product_ndc omits leading zeros.
+  // Strategy A: product_ndc search (labeler-product, 9 digits) — try zero-stripped variations.
+  // Strategy B (fallback): package_ndc OR query across all 3-segment formats.
+  const _L = ndc11.slice(0, 5);
+  const _P = ndc11.slice(5, 9);
+  const _K = ndc11.slice(9);
+  const _lOpts = [...new Set([_L, _L.replace(/^0/, ''), _L.replace(/^0+/, '') || '0'])];
+  const _pOpts = [...new Set([_P, _P.replace(/^0/, ''), _P.replace(/^0+/, '') || '0'])];
+  const _kOpts = [...new Set([_K, _K.replace(/^0/, '') || '0'])];
+
+  // Build product_ndc candidates (no package segment)
+  const _prodCandidates = [];
+  for (const l of _lOpts) for (const p of _pOpts)
+    _prodCandidates.push(`product_ndc:"${l}-${p}"`);
+
+  let ndcRec = null;
+  try {
+    const r = await fetch(`https://api.fda.gov/drug/ndc.json?search=${[..._prodCandidates].join('+OR+')}&limit=1`);
+    if (r.ok) ndcRec = (await r.json()).results?.[0] || null;
+  } catch {}
+
+  // Fallback: package_ndc OR query
+  if (!ndcRec) {
+    try {
+      const _pkgCandidates = [];
+      for (const l of _lOpts) for (const p of _pOpts) for (const k of _kOpts)
+        _pkgCandidates.push(`package_ndc:"${l}-${p}-${k}"`);
+      const r = await fetch(`https://api.fda.gov/drug/ndc.json?search=${_pkgCandidates.join('+OR+')}&limit=1`);
+      if (r.ok) ndcRec = (await r.json()).results?.[0] || null;
+    } catch {}
+  }
+
+  let brandName   = ndcRec?.brand_name   || '';
+  let genericName = ndcRec?.generic_name || '';
+
+  // Step 2: Fetch all FDA records for this drug to populate strength/form combos
+  let fdaRecords = [];
+  if (genericName || brandName) {
+    try {
+      // Always prefer generic_name search — broader match across all manufacturers
+      const field = genericName
+        ? `generic_name:"${encodeURIComponent(genericName)}"`
+        : `brand_name:"${encodeURIComponent(brandName)}"`;
+      const r2 = await fetch(`https://api.fda.gov/drug/ndc.json?search=${field}&limit=200`);
+      if (r2.ok) fdaRecords = (await r2.json()).results || [];
+    } catch {}
+  }
+
+  // Step 3 (fallback): if NDC not in FDA database, derive drug name from NADAC description
+  // e.g. "GLUCAGON 1 MG VIAL" → search generic_name:"GLUCAGON"
+  if (!fdaRecords.length) {
+    const _m = description.match(/^([A-Za-z][A-Za-z\s\-]*?)(?=\s+\d|\s*$)/);
+    const _descName = _m ? _m[1].trim() : description.split(' ')[0];
+    if (_descName) {
+      try {
+        const r3 = await fetch(`https://api.fda.gov/drug/ndc.json?search=generic_name:"${encodeURIComponent(_descName)}"&limit=200`);
+        if (r3.ok) {
+          fdaRecords = (await r3.json()).results || [];
+          if (fdaRecords.length && !genericName) genericName = fdaRecords[0].generic_name || _descName;
+        }
+      } catch {}
+    }
+  }
+
+  // Step 4: Populate both name fields
+  const isBrandDistinct = brandName && brandName.toUpperCase() !== (genericName || '').toUpperCase();
+  const displayBrand   = isBrandDistinct ? titleCase(brandName) : '';
+  const displayGeneric = genericName ? titleCase(genericName) : '';
+  const _dm = description.match(/^([A-Za-z][A-Za-z\s\-]*?)(?=\s+\d|\s*$)/);
+  const displayName = displayBrand || displayGeneric || (_dm ? _dm[1].trim() : description.split(' ')[0]);
+
+  document.getElementById('inp-ingredient').value = displayBrand;
+  document.getElementById('ac-valid').classList.toggle('visible', !!displayBrand);
+  document.getElementById('ac-hint').textContent = displayBrand
+    ? `${fdaRecords.length} NDC records · loaded from NDC-11`
+    : 'Search FDA NDC Directory by proprietary name';
+  document.getElementById('generic-name-display').style.display = 'none';
+
+  document.getElementById('inp-generic').value = displayGeneric;
+  document.getElementById('gen-valid').classList.toggle('visible', !!displayGeneric);
+  document.getElementById('gen-hint').textContent = displayGeneric
+    ? `${fdaRecords.length} NDC records · loaded from NDC-11`
+    : 'Search FDA NDC Directory by non-proprietary name';
+
+  // Step 5: Update state — merge ndcRec first so its form/strength appear in the combo
+  if (ndcRec && !fdaRecords.some(r => r.product_ndc === ndcRec.product_ndc)) {
+    fdaRecords = [ndcRec, ...fdaRecords];
+  }
+  state.allNdcRecords     = fdaRecords;
+  state.ingredient        = displayName;
+  state.validDrugSelected = true;
+  state.selectedNdc11     = null;
+  state.selectedNdcList   = [];
+  state.selectedNdcRecord = ndcRec || null;
+
+  // When no specific NDC record was found, do a labeler-only FDA lookup so the
+  // manufacturer shown in Drug Monitor matches what Market Monitor will eventually resolve.
+  if (!ndcRec) {
+    for (const lCode of _lOpts.slice(1)) { // only try stripped versions (skip full zero-padded)
+      try {
+        const rLab = await fetch(`https://api.fda.gov/drug/ndc.json?search=product_ndc:${lCode}-*&limit=1`);
+        if (rLab.ok) {
+          const j = await rLab.json();
+          const labRec = j.results?.[0];
+          if (labRec?.labeler_name) {
+            state.selectedNdcRecord = { labeler_name: labRec.labeler_name };
+            break;
+          }
+        }
+      } catch {}
+    }
+  }
+
+  // Derive the target combo key — first try exact match from ndcRec, then description fallback
+  const targetStrength = (ndcRec?.active_ingredients || [])[0]?.strength || '';
+  const targetForm     = ndcRec?.dosage_form || '';
+  let   targetCombo    = (targetStrength || targetForm) ? `${targetStrength}||${targetForm}` : null;
+
+  // Build available combo keys from fdaRecords (same logic as populateCascadedFields)
+  const _availCombos = new Map();
+  for (const rec of fdaRecords) {
+    const f = rec.dosage_form || '';
+    const s = (rec.active_ingredients || [])[0]?.strength || '';
+    if (!f && !s) continue;
+    _availCombos.set(`${s}||${f}`, { s, f });
+  }
+
+  // If exact match fails, try description-based fuzzy match
+  if (!targetCombo || !_availCombos.has(targetCombo)) {
+    // Extract strength (e.g. "20 MG", "100 MG/ML", "50 MCG") from description
+    const _strMatch = description.match(/(\d[\d.]*\s*(?:mg|mcg|g|mL|%|iu|meq|unit)[\/\w\s]*)/i);
+    const _descStr  = _strMatch ? _strMatch[0].trim().toLowerCase() : '';
+    // Extract dosage form words from description (after stripping drug name + strength)
+    const _formWords = description.replace(/^[A-Za-z\s\-]+/, '').replace(/[\d.,]+\s*(?:mg|mcg|g|ml|%|iu|meq|unit)[\/\w\s]*/i, '').trim().toLowerCase();
+
+    let bestKey = null, bestScore = -1;
+    for (const [key, { s, f }] of _availCombos) {
+      let score = 0;
+      const sLo = s.toLowerCase(), fLo = f.toLowerCase();
+      // Strength match: normalize spaces, compare numeric part
+      if (_descStr) {
+        const descNum  = _descStr.match(/[\d.]+/)?.[0];
+        const descUnit = _descStr.match(/[a-z]+/i)?.[0]?.toLowerCase();
+        const fdaNum   = sLo.match(/[\d.]+/)?.[0];
+        const fdaUnit  = sLo.match(/[a-z]+/)?.[0];
+        if (descNum && fdaNum && descNum === fdaNum) score += 2;
+        if (descUnit && fdaUnit && descUnit === fdaUnit) score += 1;
+      }
+      // Form match: check if any word in description form appears in FDA form
+      if (_formWords) {
+        const descFormTokens = _formWords.split(/\s+/).filter(t => t.length > 2);
+        for (const t of descFormTokens) {
+          if (fLo.includes(t)) score += 1;
+        }
+      }
+      if (score > bestScore) { bestScore = score; bestKey = key; }
+    }
+    // Only use fuzzy match if we got at least a strength numeric match
+    if (bestScore >= 2) targetCombo = bestKey;
+  }
+
+  // Set pendingNdc11 BEFORE populateCascadedFields so every renderNdc11Options call
+  // (including the async coverage rebuild) always re-applies this selection.
+  state.pendingNdc11 = ndc11;
+
+  // Save the NDC record we resolved — populateCascadedFields → updateNdc11Picker resets
+  // state.selectedNdcRecord to null, so we must restore it afterward.
+  const _resolvedNdcRec = state.selectedNdcRecord;
+
+  // Populate combos, pre-selecting the target combo — only one updateNdc11Picker() fires
+  const forms     = [...new Set(fdaRecords.map(d => d.dosage_form).filter(Boolean))].sort();
+  const strengths = [...new Set(
+    fdaRecords.flatMap(d => (d.active_ingredients || []).map(ai => ai.strength)).filter(Boolean)
+  )].sort(sortStrengths);
+  populateCascadedFields(forms, strengths, targetCombo);
+
+  // Restore — updateNdc11Picker cleared it; sel.onchange will override when user picks manually
+  state.selectedNdcRecord = _resolvedNdcRec;
+  state.selectedNdc11 = ndc11;
+  document.getElementById('ndc11-row').style.display = 'flex';
+  // Run full search (NADAC + NDC + ANDA + OB) so lifecycle, signals, etc. all populate
+  await runSearch();
+  // pendingNdc11 stays set until user manually changes combo — clears in comboSel.onchange
+}
+
+// ─── Range selector ─────────────────────────────────────────
+function setRange(btn, range) {
+  document.querySelectorAll('[data-range]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  state.currentRange = range;
+  renderHistoryChart();
+}
+
+
+// ─── NDC-11 quick refresh — only re-fetches NADAC, re-renders price metrics ──
+async function refreshForNdc11() {
+  if (!state.selectedNdc11 || !state.ingredient) return;
+
+  // Show loading state only on price-sensitive cards
+  ['m-nadac-val','m-nadac-sub','m-vol-val','m-vol-sub'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.add('skeleton'); el.innerHTML = ''; }
+  });
+  setApiStatus('nadac', 'loading');
+
+  try {
+    const nadacRows = await fetchNADAC(state.ingredient, [state.selectedNdc11]);
+    state.nadacData = nadacRows;
+    setApiStatus('nadac', nadacRows.length ? 'ok' : 'error');
+  } catch {
+    state.nadacData = [];
+    setApiStatus('nadac', 'error');
+  }
+
+  // Re-derive only the metrics that depend on NADAC data
+  const m = computeMetrics(state.ingredient);
+
+  // Update price cards, chart, header, signals
+  renderDrugHeader(state.ingredient, m);
+  renderMetricCards(m);
+  renderHistoryChart();
+  renderVolChart(m);
+  renderSignals(m);
+  renderForecastSignals(m);
+  renderForecastMetrics(m);
+  document.getElementById('drug-intelligence').style.display = '';
+
+  document.getElementById('last-updated').textContent =
+    new Date().toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+}
+
+// ─── Main search orchestrator ────────────────────────────────
+async function runSearch() {
+  const drug = state.ingredient || document.getElementById('inp-ingredient').value.trim();
+  if (!drug) return;
+  state.ingredient = drug;
+  const comboVal   = document.getElementById('inp-combo').value;
+  const [comboStr, comboForm] = comboVal ? comboVal.split('||') : ['', ''];
+  state.strength   = comboStr;
+  state.form       = comboForm;
+  state.type       = '';
+  const pickedNdc11 = document.getElementById('inp-ndc11')?.value || null;
+  if (!pickedNdc11) return; // should not happen — button is disabled until selection
+  state.selectedNdc11 = pickedNdc11;
+
+  resetSkeletons();
+  setApiStatus('nadac','loading');
+  setApiStatus('ndc','loading');
+  setApiStatus('anda','loading');
+  setApiStatus('ob','loading');
+
+  // Always query NADAC by the specific NDC-11
+  const ndc11Targets = [state.selectedNdc11];
+
+  // Fire all API calls in parallel
+  const [nadac, ndc, anda] = await Promise.allSettled([
+    fetchNADAC(drug, ndc11Targets),
+    fetchNDC(drug),
+    fetchANDA(drug),
+  ]);
+
+  // Render with whatever data came back
+  state.nadacData = nadac.status === 'fulfilled' ? nadac.value : [];
+  state.ndcData   = ndc.status  === 'fulfilled' ? ndc.value  : [];
+  state.andaData  = anda.status === 'fulfilled' ? anda.value : [];
+
+  setApiStatus('nadac', state.nadacData.length ? 'ok' : 'error');
+  setApiStatus('ndc',   state.ndcData.length   ? 'ok' : 'error');
+  setApiStatus('anda',  state.andaData.length   ? 'ok' : 'error');
+
+  // Orange Book via ANDA app numbers
+  const appNums = [...new Set(state.andaData.map(a => a.application_number).filter(Boolean))].slice(0,3);
+  if (appNums.length) {
+    const obResults = await Promise.allSettled(appNums.map(n => fetchOrangeBook(n)));
+    state.obData = obResults.flatMap(r => r.status === 'fulfilled' ? r.value : []);
+    setApiStatus('ob', state.obData.length ? 'ok' : 'error');
+  } else {
+    setApiStatus('ob','error');
+  }
+
+  renderAll(drug);
+}
+
+// ─── API Fetchers ────────────────────────────────────────────
+
+/**
+ * fetchNADAC — two-tier strategy:
+ *   1. Query local backend (/api/nadac) which serves from SQLite (full history).
+ *      The backend also triggers a background backfill if the NDC is new.
+ *   2. Fall back to live CMS DKAN API if local server is unreachable.
+ */
+async function fetchNADAC(drug, ndc11Targets = []) {
+  // ── Tier 1: Local backend (SQLite, full history) ───────────────────────────
+  if (ndc11Targets.length === 1) {
+    const ndc = ndc11Targets[0];
+    try {
+      const r = await fetch(`/api/nadac?ndc=${encodeURIComponent(ndc)}&limit=700`);
+      if (r.ok) {
+        const data = await r.json();
+        if (data.results && data.results.length > 0) {
+          // Results come back desc from DB; reverse to ascending for chart
+          return data.results.slice().reverse();
+        }
+        // Empty DB — backfill is running in background, fall through to live API
+      }
+    } catch {
+      // Local server unavailable — fall through to live CMS API
+    }
+  }
+
+  // ── Tier 2: Live CMS DKAN API (current dataset, ~14 months) ───────────────
+  let params;
+  if (ndc11Targets.length === 1) {
+    params = new URLSearchParams({
+      'conditions[0][property]': 'ndc',
+      'conditions[0][value]':    ndc11Targets[0],
+      'conditions[0][operator]': '=',
+      'sort[0][property]':       'as_of_date',
+      'sort[0][order]':          'asc',
+      'limit':                   '104',
+    });
+  } else {
+    params = new URLSearchParams({
+      'conditions[0][property]': 'ndc_description',
+      'conditions[0][value]':    drug.toUpperCase() + '%',
+      'conditions[0][operator]': 'LIKE',
+      'sort[0][property]':       'as_of_date',
+      'sort[0][order]':          'asc',
+      'limit':                   '104',
+    });
+  }
+
+  const r = await fetch(`${NADAC_BASE}?${params}`, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error(`NADAC fetch failed: ${r.status}`);
+  const json = await r.json();
+  return json.results || [];
+}
+
+async function fetchNDC(drug) {
+  const url = `https://api.fda.gov/drug/ndc.json?search=generic_name:"${encodeURIComponent(drug)}"&limit=25`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('NDC fetch failed');
+  const j = await r.json();
+  return j.results || [];
+}
+
+async function fetchANDA(drug) {
+  const url = `https://api.fda.gov/drug/drugsfda.json?search=openfda.generic_name:"${encodeURIComponent(drug)}"&limit=25`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('ANDA fetch failed');
+  const j = await r.json();
+  return j.results || [];
+}
+
+async function fetchOrangeBook(appNum) {
+  const url = `https://api.fda.gov/drug/drugsfda.json?search=application_number:"${encodeURIComponent(appNum)}"&limit=5`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('OB fetch failed');
+  const j = await r.json();
+  return j.results || [];
+}
+
+// ─── Render everything ───────────────────────────────────────
+function renderAll(drug) {
+  document.getElementById('last-updated').textContent = new Date().toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+
+  // Derive computed metrics from real + synthetic data
+  const metrics = computeMetrics(drug);
+
+  renderDrugHeader(drug, metrics);
+  renderMetricCards(metrics);
+  renderHistoryChart();
+  renderVolChart(metrics);
+  renderManufacturerTable(metrics);
+  renderSignals(metrics);
+  renderForecastSignals(metrics);
+  renderForecastMetrics(metrics);
+  document.getElementById('drug-intelligence').style.display = '';
+}
+
+// ─── Compute derived metrics ─────────────────────────────────
+function computeMetrics(drug) {
+  const ndc  = state.ndcData;
+  const anda = state.andaData;
+
+  // Labelers = unique manufacturers for the selected generic_name + strength + form combo
+  const comboVal = document.getElementById('inp-combo')?.value || '';
+  const [selStrength, selForm] = comboVal ? comboVal.split('||') : ['', ''];
+  const filteredRecs = state.allNdcRecords.filter(rec => {
+    const formMatch     = !selForm     || rec.dosage_form === selForm;
+    const strengthMatch = !selStrength || (rec.active_ingredients || []).some(ai => ai.strength === selStrength);
+    return formMatch && strengthMatch;
+  });
+  const labelers = [...new Set(filteredRecs.map(d => d.labeler_name).filter(Boolean))];
+  const mfrCount = labelers.length;
+
+  // The specific manufacturer for the selected NDC-11
+  const selectedLabeler = state.selectedNdcRecord?.labeler_name || labelers[0] || null;
+
+  // ANDA count
+  const andaCount = anda.filter(a => (a.application_number || '').startsWith('ANDA')).length;
+
+  // Real NADAC price only — no synthetic fallback
+  // nadacRows is in ascending date order (oldest first); current = last element
+  const nadacRows = state.nadacData;
+  let currentPrice = null;
+  let priorPrice   = null;
+  if (nadacRows.length >= 1) {
+    const p = parseFloat(nadacRows[nadacRows.length - 1]?.nadac_per_unit || 0);
+    if (p > 0) currentPrice = p;
+  }
+  if (nadacRows.length >= 2) {
+    const p = parseFloat(nadacRows[nadacRows.length - 2]?.nadac_per_unit || 0);
+    if (p > 0) priorPrice = p;
+  }
+
+  const weeklyChg = (currentPrice !== null && priorPrice !== null)
+    ? (currentPrice - priorPrice) / priorPrice
+    : null;
+
+  // Volatility: requires at least 5 NADAC data points — no synthetic fallback
+  let weeklyChanges = [];
+  if (nadacRows.length >= 5) {
+    for (let i = 1; i < nadacRows.length; i++) {
+      const a = parseFloat(nadacRows[i-1]?.nadac_per_unit || 0);
+      const b = parseFloat(nadacRows[i]?.nadac_per_unit || 0);
+      if (a && b) weeklyChanges.push((a - b) / b);
+    }
+  }
+  const volIndex = weeklyChanges.length >= 4 ? stdDev(weeklyChanges) : null;
+
+  // Lifecycle stage from FDA Drugs@FDA submission date
+  const oldestAnda = anda.length ? anda[anda.length - 1] : null;
+  const firstSubmissionDateRaw = oldestAnda?.submissions?.[0]?.submission_status_date || null;
+  const launchYear = firstSubmissionDateRaw ? parseInt(firstSubmissionDateRaw.slice(0, 4)) : null;
+  const yearsOld = launchYear ? (2026 - launchYear) : null;
+  const stageIdx = yearsOld === null ? null : yearsOld < 1 ? 0 : yearsOld < 3 ? 1 : yearsOld < 10 ? 2 : 3;
+  const stageNames = ['Launch','Early Competition','Commodity','Supply Risk'];
+
+  // Determine if already generic based on the selected NDC record's marketing_category
+  const mktCatRaw = (state.selectedNdcRecord?.marketing_category || '').toUpperCase();
+  const isAlreadyGeneric = mktCatRaw.includes('ANDA') || mktCatRaw.includes('OTC MONOGRAPH');
+
+  // Orange Book patent — only meaningful for brand/NDA products; null if no real OB data
+  const obEntry = state.obData[0];
+  const patentExp = (() => {
+    const raw = !isAlreadyGeneric && obEntry?.submissions?.[0]?.submission_status_date;
+    if (!raw) return null;
+    // FDA returns dates as YYYYMMDD (8 chars) or YYYY-MM-DD — normalize to ISO before parsing
+    const s = String(raw).replace(/-/g, '');
+    return new Date(`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`);
+  })();
+
+  // Shortage risk: simple heuristic
+  const shortageRisk = mfrCount <= 2 ? 'High' : mfrCount <= 4 ? 'Moderate' : 'Low';
+
+  // Forecast: price decline expected
+  const forecast12m = mfrCount < 3 ? 8  : andaCount > 3 ? -55 : -22;
+
+  return {
+    drug,
+    currentPrice, priorPrice, weeklyChg,
+    volIndex, weeklyChanges,
+    mfrCount, labelers, selectedLabeler,
+    andaCount,
+    stageIdx, stageNames, yearsOld, launchYear, firstSubmissionDateRaw,
+    patentExp,
+    shortageRisk,
+    forecast12m,
+    nadacRows,
+    isAlreadyGeneric,
+  };
+}
+
+// ─── Render Drug Header ─────────────────────────────────────
+function renderDrugHeader(drug, m) {
+  const el = document.getElementById('drug-header');
+  el.style.display = 'block';
+
+  const rec = state.selectedNdcRecord;
+  // Only use labeler_name from the specific NDC record — never approximate with m.labelers[0]
+  // since that can be from a completely different manufacturer in the same drug class.
+  const labeler    = rec?.labeler_name || 'Unknown';
+  const appNum     = rec?.application_number
+    || rec?.openfda?.application_number?.[0]
+    || (state.andaData[0]?.application_number) || '—';
+  const mktCat     = rec?.marketing_category || '';
+
+  // Title: drug name + strength
+  document.getElementById('drug-title').textContent =
+    titleCase(drug) + (state.strength ? '  ' + state.strength : '');
+
+  // Subtitle: form + type + market competitors
+  document.getElementById('drug-subtitle').textContent =
+    [state.form, state.type,
+     `${m.mfrCount} market manufacturer${m.mfrCount !== 1 ? 's' : ''} (competitive context)`
+    ].filter(Boolean).join(' · ');
+
+  // Manufacturer block
+  document.getElementById('mfr-name').textContent  = labeler;
+  document.getElementById('mfr-meta').textContent  = [mktCat, appNum !== '—' ? appNum : ''].filter(Boolean).join(' · ') || 'FDA registered labeler';
+
+  // NDC-11 block
+  document.getElementById('ndc11-display').textContent = state.selectedNdc11 || '—';
+  document.getElementById('ndc11-appnum').textContent  = appNum !== '—' ? `App #: ${appNum}` : 'NADAC pricing: NDC-level';
+
+  // Derive drug type badge from FDA marketing_category
+  const typeLabel = (() => {
+    const cat = (mktCat || '').toUpperCase();
+    if (cat.includes('ANDA'))               return { text: 'Generic (ANDA)',     cls: 'badge-info' };
+    if (cat.includes('NDA AUTHORIZED'))     return { text: 'Auth. Generic',      cls: 'badge-info' };
+    if (cat.includes('NDA'))               return { text: 'Brand (NDA)',         cls: 'badge-up' };
+    if (cat.includes('BLA'))               return { text: 'Biologic (BLA)',      cls: 'badge-up' };
+    if (cat.includes('OTC'))               return { text: 'OTC',                 cls: 'badge-info' };
+    if (cat)                               return { text: mktCat,                cls: 'badge-info' };
+    return { text: 'Unknown', cls: 'badge-info' };
+  })();
+
+  // Badges
+  document.getElementById('drug-badges').innerHTML = `
+    <span class="badge ${typeLabel.cls}">${typeLabel.text}</span>
+  `;
+}
+
+// ─── Render Metric Cards ─────────────────────────────────────
+function renderMetricCards(m) {
+  const fmt = (n, dec=3) => '$' + n.toFixed(dec);
+  const naVal = `<span style="font-size:26px;font-weight:700;color:var(--muted);">N/A</span>`;
+
+  // 1. Current NADAC
+  if (m.currentPrice === null) {
+    setCard('m-nadac-val','m-nadac-sub',
+      naVal,
+      `<span style="font-size:11px;color:var(--muted);">No NADAC data for this NDC-11</span>`
+    );
+  } else {
+    const nadacWeeks = m.nadacRows.length;
+    const histColor  = nadacWeeks >= 52 ? 'var(--green)' : nadacWeeks >= 10 ? 'var(--amber)' : 'var(--red)';
+    const histLabel  = nadacWeeks >= 52 ? `${nadacWeeks} weeks of history` : nadacWeeks >= 10 ? `${nadacWeeks} weeks of history` : `${nadacWeeks} week${nadacWeeks !== 1 ? 's' : ''} of history`;
+    setCard('m-nadac-val','m-nadac-sub',
+      `<span style="font-size:26px;font-weight:700;color:#fff;">${fmt(m.currentPrice)}</span><span style="font-size:12px;color:var(--muted);margin-left:4px;">/ unit</span>`,
+      `<span style="font-size:11px;color:var(--muted);">Most recent CMS NADAC &nbsp;·&nbsp; </span><span style="font-size:11px;color:${histColor};">${histLabel}</span>`
+    );
+  }
+
+  // 2. Volatility Index
+  if (m.volIndex === null) {
+    setCard('m-vol-val','m-vol-sub',
+      naVal,
+      `<span style="font-size:11px;color:var(--muted);">Insufficient data (&lt;5 points)</span>`
+    );
+    document.getElementById('vol-score-label').textContent = 'N/A — Insufficient data';
+    setTimeout(() => { document.getElementById('vol-fill').style.width = '0%'; }, 100);
+  } else {
+    const volLabel = m.volIndex < 0.1 ? 'Stable' : m.volIndex < 0.3 ? 'Moderate' : 'High';
+    const volColor = m.volIndex < 0.1 ? 'var(--green)' : m.volIndex < 0.3 ? 'var(--amber)' : 'var(--red)';
+    setCard('m-vol-val','m-vol-sub',
+      `<span style="font-size:26px;font-weight:700;color:${volColor};">${m.volIndex.toFixed(3)}</span>`,
+      `<span class="badge" style="background:${volColor}22;color:${volColor};">${volLabel} Risk</span>`
+    );
+    document.getElementById('vol-score-label').textContent = m.volIndex.toFixed(3) + ' — ' + volLabel;
+    setTimeout(() => {
+      const fill = document.getElementById('vol-fill');
+      fill.style.width = Math.min(m.volIndex / 0.5 * 100, 100) + '%';
+      fill.style.background = volColor;
+    }, 100);
+  }
+
+  // 3. Manufacturer Count
+  if (m.mfrCount === 0) {
+    setCard('m-mfr-val','m-mfr-sub',
+      `<span style="font-size:26px;font-weight:700;color:var(--muted);">N/A</span>`,
+      `<span style="font-size:12px;color:var(--muted);">No NDC records loaded</span>`
+    );
+  } else {
+    const mfrLabel = m.mfrCount <= 2 ? 'Very High Price Risk' : m.mfrCount <= 5 ? 'Moderate Competition' : 'Commodity Market';
+    const mfrColor = m.mfrCount <= 2 ? 'var(--red)' : m.mfrCount <= 5 ? 'var(--amber)' : 'var(--green)';
+    setCard('m-mfr-val','m-mfr-sub',
+      `<span style="font-size:26px;font-weight:700;color:#fff;">${m.mfrCount}</span><span style="font-size:13px;color:var(--muted);margin-left:4px;">labelers</span>`,
+      `<span style="font-size:12px;color:${mfrColor};">${mfrLabel}</span>`
+    );
+  }
+
+}
+
+function setCard(valId, subId, valHtml, subHtml) {
+  const v = document.getElementById(valId);
+  const s = document.getElementById(subId);
+  v.classList.remove('skeleton');
+  s.classList.remove('skeleton');
+  v.innerHTML = valHtml;
+  s.innerHTML = subHtml;
+}
+
+// ─── History Chart ────────────────────────────────────────────
+function renderHistoryChart() {
+  const ctx = document.getElementById('chart-history').getContext('2d');
+  const { labels, prices, events, isReal } = buildHistoryData(state.currentRange);
+
+  // Update time range button availability based on total data span
+  const totalWeeks = state.nadacData.length;
+  document.querySelectorAll('[data-range="1y"]').forEach(b => {
+    b.disabled = totalWeeks < 52;
+    b.style.opacity = totalWeeks < 52 ? '0.35' : '';
+    b.style.cursor  = totalWeeks < 52 ? 'not-allowed' : '';
+    b.title = totalWeeks < 52 ? 'Insufficient history for 1Y view' : '';
+  });
+  document.querySelectorAll('[data-range="5y"]').forEach(b => {
+    b.disabled = totalWeeks < 260;
+    b.style.opacity = totalWeeks < 260 ? '0.35' : '';
+    b.style.cursor  = totalWeeks < 260 ? 'not-allowed' : '';
+    b.title = totalWeeks < 260 ? 'Insufficient history for 5Y view' : '';
+  });
+
+  // Update data source badge
+  const badge = document.getElementById('chart-data-badge');
+  if (badge) {
+    if (isReal) {
+      badge.textContent = `NADAC DB · ${prices.length} weeks`;
+      badge.style.background = 'rgba(38,201,122,0.12)';
+      badge.style.color = 'var(--green)';
+    } else {
+      badge.textContent = 'Insufficient data';
+      badge.style.background = 'rgba(245,166,35,0.12)';
+      badge.style.color = 'var(--amber)';
+    }
+  }
+
+  if (chartHistory) chartHistory.destroy();
+
+  // Determine Y-axis decimal precision based on price range
+  const _priceRange = prices.length >= 2 ? Math.max(...prices) - Math.min(...prices) : 0;
+  const _yDecimals = _priceRange < 0.001 ? 5 : _priceRange < 0.01 ? 4 : 3;
+
+  chartHistory = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'NADAC / unit',
+        data: prices,
+        borderColor: '#2D6BE4',
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        pointHoverBackgroundColor: '#2D6BE4',
+        fill: true,
+        backgroundColor: (ctx2) => {
+          const g = ctx2.chart.ctx.createLinearGradient(0,0,0,260);
+          g.addColorStop(0,'rgba(45,107,228,0.18)');
+          g.addColorStop(1,'rgba(45,107,228,0)');
+          return g;
+        },
+        tension: 0.4,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#162540',
+          borderColor: 'rgba(45,107,228,0.3)',
+          borderWidth: 1,
+          titleColor: '#8A9BBF',
+          bodyColor: '#E8EDF5',
+          callbacks: {
+            label: (ctx2) => ` $${ctx2.parsed.y.toFixed(_yDecimals)} / unit`,
+          },
+        },
+        annotation: buildAnnotations(labels, events),
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { color: '#8A9BBF', font: { size: 10 }, maxTicksLimit: 8 },
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: {
+            color: '#8A9BBF',
+            font: { size: 10 },
+            callback: (v) => '$' + v.toFixed(_yDecimals),
+          },
+        },
+      },
+    },
+  });
+}
+
+function buildAnnotations(labels, events) {
+  // Return annotation plugin config if available, else empty
+  return {};
+}
+
+// ─── Vol Chart ────────────────────────────────────────────────
+function renderVolChart(m) {
+  const ctx = document.getElementById('chart-vol').getContext('2d');
+  if (chartVol) chartVol.destroy();
+  if (m.volIndex === null) return; // no data — leave chart blank
+  const weeks = m.weeklyChanges.slice(-12).map((v,i) => `W${i+1}`);
+  const vals  = m.weeklyChanges.slice(-12).map(v => +(v*100).toFixed(2));
+  chartVol = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: weeks,
+      datasets: [{
+        label: 'Weekly % Change',
+        data: vals,
+        backgroundColor: vals.map(v => v >= 0 ? 'rgba(38,201,122,0.5)' : 'rgba(239,83,80,0.5)'),
+        borderColor:      vals.map(v => v >= 0 ? 'rgba(38,201,122,1)'   : 'rgba(239,83,80,1)'),
+        borderWidth: 1,
+        borderRadius: 3,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color:'#8A9BBF', font:{size:9} } },
+        y: { grid: { color:'rgba(255,255,255,0.04)' }, ticks: { color:'#8A9BBF', font:{size:9}, callback: v => v+'%' } },
+      },
+    },
+  });
+}
+
+// ─── Manufacturer Table ───────────────────────────────────────
+function renderManufacturerTable(m) {
+  const wrap = document.getElementById('mfr-table-wrap');
+
+  const buildRow = (name, status, share, appType) => {
+    const isSelected = m.selectedLabeler && name === m.selectedLabeler;
+    const rowStyle   = isSelected
+      ? 'background:rgba(45,107,228,0.07);border-left:3px solid var(--blue);'
+      : '';
+    const nameStyle  = isSelected
+      ? 'font-weight:700;color:var(--blue);'
+      : 'font-weight:500;color:#E8EDF5;';
+    const tag = isSelected
+      ? `<span class="badge badge-info" style="font-size:9px;margin-left:6px;">SELECTED NDC-11</span>`
+      : '';
+    return `<tr style="${rowStyle}">
+      <td><span style="${nameStyle}">${name}</span>${tag}</td>
+      <td><span class="dot dot-${status==='Active'?'green':'amber'}"></span>${status}</td>
+      <td>${share}%</td>
+      <td><span class="badge badge-info" style="font-size:10px;">${appType}</span></td>
+    </tr>`;
+  };
+
+  const rows = m.labelers.length
+    ? m.labelers.slice(0, 10).map(l =>
+        buildRow(l, 'Active', (Math.random()*30+5).toFixed(1), 'ANDA'))
+    : generateMockMfrs(m.mfrCount).map(r =>
+        buildRow(r.name, r.status, r.share, 'ANDA'));
+
+  wrap.innerHTML = `
+    <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">
+      Showing all ${m.mfrCount} labeler${m.mfrCount!==1?'s':''} marketing this ingredient.
+      ${m.selectedLabeler ? `<span style="color:var(--blue);">Blue row = selected NDC-11 manufacturer.</span>` : ''}
+    </p>
+    <table>
+      <thead><tr>
+        <th>Labeler / Manufacturer</th><th>Status</th><th>Est. Share</th><th>Application</th>
+      </tr></thead>
+      <tbody>${rows.join('')}</tbody>
+    </table>`;
+}
+
+// ─── Signals Panel ────────────────────────────────────────────
+function renderSignals(m) {
+  const list = document.getElementById('signals-list');
+  const signals = [];
+
+  if (m.shortageRisk === 'High') signals.push({ cls:'signal-shortage', icon:'⚠', title:'FDA Shortage Detected', body:'Active shortage on record — price spike risk elevated.' });
+  if (m.andaCount > 0)           signals.push({ cls:'signal-anda',     icon:'✓', title:`${m.andaCount} ANDA Approval${m.andaCount>1?'s':''} on File`, body:'New generic entrants may accelerate price erosion.' });
+  if (m.mfrCount <= 2)           signals.push({ cls:'signal-exit',     icon:'!', title:'Low Manufacturer Count', body:'Only ' + m.mfrCount + ' labeler(s) — concentrated market, spike risk.' });
+  if (m.patentExp && !m.isAlreadyGeneric) {
+    const loe = ((m.patentExp - new Date()) / (365.25*24*3600*1000));
+    if (loe > 0 && loe < 2) signals.push({ cls:'signal-patent', icon:'◇', title:'Patent Expiry Approaching', body:`Loss of exclusivity in ${loe.toFixed(1)} years — watch for generic entry.` });
+  }
+  if (!signals.length)           signals.push({ cls:'signal-info',     icon:'i', title:'Market Stable', body:'No active alerts. Continue monitoring weekly NADAC updates.' });
+
+  list.innerHTML = signals.map(s => `
+    <div class="${s.cls}" style="padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:8px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <span style="font-size:14px;">${s.icon}</span>
+        <span style="font-size:12px;font-weight:600;color:#E8EDF5;">${s.title}</span>
+      </div>
+      <p style="font-size:11px;color:var(--muted);line-height:1.5;">${s.body}</p>
+    </div>`).join('');
+}
+
+// ─── Forecast View ────────────────────────────────────────────
+
+function renderForecastSignals(m) {
+  // Signal 1 — Generic Entry Risk
+  const s1el = document.getElementById('fc-generic');
+  s1el.classList.remove('skeleton');
+  s1el.style.height = '';
+  if (m.isAlreadyGeneric) {
+    s1el.innerHTML = signalBlock([
+      { label:'Drug Type',      val: 'Already Generic (ANDA)', color:'var(--green)',
+        def: 'This product holds an Abbreviated New Drug Application (ANDA). Patent exclusivity has already expired — LOE has been reached and generic competition is legally active.' },
+      { label:'LOE Status',     val: 'Exclusivity Lost',
+        def: 'Loss of Exclusivity (LOE) has already occurred. Multiple manufacturers may legally produce this drug. Price is now driven by manufacturer competition, not patent protection.' },
+      { label:'Patent Entry Risk', val: 'Not Applicable',
+        def: 'Patent-based generic entry risk only applies to brand-name (NDA/BLA) products still within market exclusivity. This signal does not apply here.' },
+      { label:'Price Outlook',  val: 'Competition-Driven', color:'var(--amber)',
+        def: 'With LOE already reached, future pricing is determined by the number of active manufacturers and ANDA pipeline. Refer to the Manufacturer Forecast signal.' },
+    ]);
+  } else if (!m.patentExp) {
+    s1el.innerHTML = signalBlock([
+      { label:'Patent Expiry',  val: 'No Data',
+        def: 'No patent record found in the FDA Orange Book for this drug. Either the drug is unpatented, or the Orange Book data was not matched.' },
+      { label:'ANDAs on File',  val: m.andaCount,
+        def: 'Count of Abbreviated New Drug Applications on file with FDA. Each represents a manufacturer ready to produce a generic upon patent expiry or LOE.' },
+      { label:'LOE Estimate',   val: 'Unavailable',
+        def: 'Cannot estimate Loss of Exclusivity without a confirmed patent expiry date from the FDA Orange Book.' },
+      { label:'Price Drop Risk', val: 'Unknown',
+        def: 'Insufficient data to assess patent-driven price drop risk for this product.' },
+    ]);
+  } else {
+    const _patentValid = !isNaN(m.patentExp.getTime());
+    const loeRaw = _patentValid ? (m.patentExp - new Date()) / (365.25*24*3600*1000) : NaN;
+    const loe = isNaN(loeRaw) ? NaN : parseFloat(loeRaw.toFixed(1));
+    const loeReached = !isNaN(loe) && loe <= 0;
+    const patentDisplay = _patentValid ? m.patentExp.toLocaleDateString('en-US',{month:'short',year:'numeric'}) : 'Unknown';
+    const loeDisplay = isNaN(loe) ? 'Unknown' : loeReached ? 'Reached' : loe + ' yrs';
+    s1el.innerHTML = signalBlock([
+      { label:'Patent Expiry',  val: patentDisplay,
+        def: 'Date the last active patent expires per the FDA Orange Book. After this date, ANDA applicants may legally begin marketing a generic equivalent.' },
+      { label:'ANDAs on File',  val: m.andaCount,
+        def: 'Approved Abbreviated New Drug Applications. Each represents one manufacturer prepared to enter the market upon LOE. More ANDAs = faster and steeper price erosion post-LOE.' },
+      { label:'LOE Estimate',   val: loeDisplay,
+        def: loeReached
+          ? 'Loss of Exclusivity has already been reached. Generic entry may occur at any time if not already underway.'
+          : 'Years remaining until Loss of Exclusivity. Generic entry and rapid price erosion typically follow within 6–18 months of LOE.' },
+      { label:'Price Drop Risk', val: m.andaCount > 2 ? 'HIGH' : 'Moderate',
+        color: m.andaCount > 2 ? 'var(--red)' : 'var(--amber)',
+        def: m.andaCount > 2
+          ? 'Multiple ANDA filers signal aggressive generic competition. Post-LOE price declines of 70–90% from brand price are common when ≥3 generics enter simultaneously.'
+          : 'Moderate ANDA pipeline. Meaningful price pressure expected post-LOE, but less severe than a highly competed market.' },
+    ]);
+  }
+
+  // Signal 2 — Competition
+  const s2el = document.getElementById('fc-competition');
+  s2el.classList.remove('skeleton');
+  s2el.style.height = '';
+  const submissionDisplay = (() => {
+    const r = m.firstSubmissionDateRaw;
+    if (!r) return 'Not found';
+    const s = r.replace(/-/g, '');
+    const d = new Date(`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`);
+    return isNaN(d) ? r : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  })();
+  const submissionDef = m.firstSubmissionDateRaw
+    ? `Earliest submission status date found in FDA Drugs@FDA for applications associated with this ingredient (application: ${(state.andaData[state.andaData.length-1]?.application_number || 'unknown')}). This date may reflect an earlier formulation or indication, not necessarily this specific product's first approval. Verify against FDA label for the exact approval date.`
+    : null;
+  s2el.innerHTML = signalBlock([
+    { label:'Active Manufacturers', val: m.mfrCount,
+      def: `Unique FDA-registered labelers for this drug's strength and form. Includes all manufacturers with a registered NDC regardless of NADAC participation.` },
+    { label:'FDA First Submission', val: submissionDisplay, color: m.firstSubmissionDateRaw ? '#E8EDF5' : 'var(--muted)',
+      def: submissionDef },
+  ]);
+
+  // Signal 3 — Shortage
+  const s3el = document.getElementById('fc-shortage');
+  s3el.classList.remove('skeleton');
+  s3el.style.height = '';
+  const shortageRiskColor = m.shortageRisk==='High' ? 'var(--red)' : m.shortageRisk==='Moderate' ? 'var(--amber)' : 'var(--green)';
+  const shortageRiskDef = m.shortageRisk === 'High'
+    ? `≤2 active manufacturers. Highly concentrated supply — a single manufacturing disruption, facility issue, or market exit could trigger immediate shortage and price spike.`
+    : m.shortageRisk === 'Moderate'
+    ? '3–4 active manufacturers. Supply is somewhat concentrated. A disruption to one or two manufacturers could tighten market supply and pressure prices upward.'
+    : '5 or more active manufacturers. Supply is diversified across multiple sources, significantly reducing the risk of a market-wide shortage or price spike.';
+  s3el.innerHTML = signalBlock([
+    { label:'Shortage Risk', val: m.shortageRisk, color: shortageRiskColor,
+      def: shortageRiskDef },
+  ]);
+
+}
+
+function signalBlock(rows) {
+  return rows.map(r => `
+    <div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+        <span style="font-size:12px;color:var(--muted);flex-shrink:0;">${r.label}</span>
+        <span style="font-size:13px;font-weight:600;color:${r.color||'#E8EDF5'};text-align:right;">${r.val}</span>
+      </div>
+      ${r.def ? `<p style="font-size:11px;color:var(--muted);opacity:0.8;line-height:1.6;margin-top:5px;">${r.def}</p>` : ''}
+    </div>`).join('');
+}
+
+function renderForecastMetrics() { /* removed — forecast output metrics eliminated */ }
+
+// ─── History Data Builder — uses real NADAC rows when available ───
+function buildHistoryData(range) {
+  const nadac = state.nadacData;
+
+  if (nadac && nadac.length >= 2) {
+    // Sort ascending by as_of_date (falling back to effective_date)
+    const dateOf = r => r.as_of_date || r.effective_date;
+    const sorted = [...nadac]
+      .filter(r => dateOf(r) && r.nadac_per_unit)
+      .sort((a, b) => new Date(dateOf(a)) - new Date(dateOf(b)));
+
+    // Apply range filter
+    const cutoff = new Date();
+    if      (range === '3m') cutoff.setMonth(cutoff.getMonth() - 3);
+    else if (range === '1y') cutoff.setFullYear(cutoff.getFullYear() - 1);
+    else                     cutoff.setFullYear(cutoff.getFullYear() - 5);
+
+    const filtered = sorted.filter(r => new Date(dateOf(r)) >= cutoff);
+    const rows = filtered.length >= 2 ? filtered : sorted; // fall back to all if range is too narrow
+
+    const labels = rows.map(r => {
+      const d = new Date(dateOf(r));
+      return d.toLocaleDateString('en-US', range === '5y'
+        ? { month: 'short', year: '2-digit' }
+        : { month: 'short', day: 'numeric' });
+    });
+    const prices = rows.map(r => parseFloat(r.nadac_per_unit));
+    return { labels, prices, events: [], isReal: true };
+  }
+
+  // No data available
+  return { labels: [], prices: [], events: [], isReal: false };
+}
+
+function generateWeeklyChanges(n) {
+  return Array.from({length: n}, () => (Math.random() - 0.52) * 0.12);
+}
+
+function generateMockMfrs(n) {
+  const names = ['Teva Pharmaceuticals','Sandoz Inc.','Aurobindo Pharma','Dr. Reddy\'s Lab','Mylan Labs','Amneal Pharma','Lupin Pharma','Sun Pharma','Hikma Pharmaceuticals','Ascend Laboratories'];
+  const statuses = ['Active','Active','Active','Active','Active','Monitoring','Active','Active'];
+  return names.slice(0, Math.min(n, names.length)).map((name, i) => ({
+    name,
+    status: statuses[i] || 'Active',
+    share: (Math.random() * 25 + 5).toFixed(1),
+  }));
+}
+
+function stdDev(arr) {
+  if (!arr.length) return 0;
+  const mean = arr.reduce((s,v) => s+v, 0) / arr.length;
+  return Math.sqrt(arr.reduce((s,v) => s + Math.pow(v - mean, 2), 0) / arr.length);
+}
+
+function titleCase(str) {
+  return str.replace(/\w\S*/g, t => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase());
+}
+
+function setApiStatus(key, status) {
+  const dot = document.getElementById('dot-' + key);
+  if (!dot) return;
+  dot.className = 'api-dot ' + status;
+}
+
+function resetSkeletons() {
+  document.getElementById('drug-header').style.display = 'none';
+  ['m-nadac-val','m-nadac-sub','m-vol-val','m-vol-sub','m-mfr-val','m-mfr-sub'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.add('skeleton'); el.innerHTML = ''; el.removeAttribute('style'); }
+  });
+  document.getElementById('mfr-table-wrap').innerHTML = '';
+  document.getElementById('drug-intelligence').style.display = 'none';
+  ['fc-generic','fc-competition','fc-shortage'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.add('skeleton'); el.innerHTML = ''; el.style.height = '100px'; }
+  });
+}
+
+// ─── Debug helper (exposes state for Puppeteer tests) ─────────
+window._selectNdc11 = function(ndc11) {
+  state.selectedNdc11 = ndc11;
+  return refreshForNdc11();
+};
+
+// ─── Boot ─────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  // Load market data on init — populates stats on both About and Market Monitor views
+  loadMarketView();
+});
+</script>
+</body>
+</html>

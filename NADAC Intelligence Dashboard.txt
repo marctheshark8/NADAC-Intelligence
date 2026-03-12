@@ -1,0 +1,611 @@
+A NADAC Intelligence Dashboard is a data platform that turns raw drug pricing data into market insights and forecasts for generic medications.
+
+It primarily uses pricing data from the Centers for Medicare & Medicaid Services National Average Drug Acquisition Cost (NADAC) files and combines it with regulatory and supply data from the U.S. Food and Drug Administration.
+
+signing a NADAC Intelligence Dashboard can be thought of as two layers:
+
+Descriptive analytics (what the price is and how it changed)
+
+Predictive analytics (what the price will likely do next)
+
+The system combines datasets from the
+Centers for Medicare & Medicaid Services NADAC files and regulatory datasets from the
+U.S. Food and Drug Administration.
+
+Below is a complete architecture and feature design.
+
+Overall Dashboard Structure
+View 1 — NADAC Market Monitor
+
+Current prices + historical trends
+
+View 2 — NADAC Forecast Engine
+
+Predictive pricing signals based on:
+
+ANDA approvals
+
+Orange Book patent expirations
+
+drug shortages
+
+manufacturer competition
+
+Each view serves a different purpose:
+
+View	Purpose
+Market Monitor	understand current pricing
+Forecast Engine	anticipate pricing changes
+DATA ARCHITECTURE
+
+Your system will pull data from five primary datasets.
+
+1. NADAC weekly dataset
+
+Source: CMS
+
+Key fields:
+
+Field	Purpose
+NDC	product identifier
+Drug name	display
+Strength	normalization
+Dosage form	normalization
+NADAC price	core metric
+Effective date	time series
+
+This file updates weekly.
+
+2. FDA NDC Directory
+
+Key fields:
+
+Field	Purpose
+NDC	join key
+Application number	NDA or ANDA
+Labeler	manufacturer
+Ingredient	normalization
+
+This connects NDCs to ANDAs.
+
+3. Orange Book
+
+Key fields:
+
+Field	Purpose
+Patent expiration	LOE forecast
+Exclusivity expiration	generic entry
+Reference listed drug	brand reference
+
+This identifies when generics are likely to enter the market.
+
+4. ANDA approvals dataset
+
+Key fields:
+
+Field	Purpose
+Application number	join key
+Approval date	entry timing
+Sponsor	manufacturer
+
+This identifies new generic competition.
+
+5. FDA Drug Shortage Database
+
+Key fields:
+
+Field	Purpose
+Drug	shortage drug
+Start date	shortage timing
+Status	active/resolved
+
+Shortages often trigger price spikes.
+
+VIEW 1 — NADAC MARKET MONITOR
+
+This is the core price intelligence view.
+
+Layout
+
+Top-level filters:
+
+Ingredient
+Strength
+Dosage Form
+Brand vs Generic
+Therapeutic Class
+Component 1 — Current NADAC Snapshot
+
+Displays the latest NADAC price.
+
+Example:
+
+Metric	Value
+Current NADAC	$0.032 / tablet
+Weekly change	+4.5%
+30-day change	−12%
+1-year change	−68%
+Component 2 — Historical Price Chart
+
+Time series chart:
+
+Weekly NADAC prices
+
+Typical chart range:
+
+3 months
+
+1 year
+
+5 years
+
+Visualization:
+
+Line chart
+Weekly price points
+
+Enhancements:
+
+Overlay markers for:
+
+ANDA approvals
+
+shortage events
+
+patent expirations
+
+Example timeline:
+
+2019: patent expiration
+2020: generic launch
+2021: price collapse
+2023: shortage spike
+Component 3 — Manufacturer Competition
+
+Shows number of manufacturers producing the drug.
+
+Example:
+
+Manufacturer	Status
+Teva	active
+Sandoz	active
+Aurobindo	active
+Dr. Reddy’s	active
+
+Also show:
+
+Manufacturer count trend
+
+Competition strongly influences NADAC.
+
+Component 4 — Price Volatility Score
+
+A calculated metric showing how unstable pricing is.
+
+Example:
+
+Metric	Value
+Volatility index	0.72
+Risk level	High
+
+Calculated using:
+
+weekly price variance
+manufacturer changes
+shortage signals
+Component 5 — Market Signals Panel
+
+Flags important events:
+
+Examples:
+
+"FDA shortage detected"
+
+"New ANDA approval"
+
+"Manufacturer exited market"
+
+This helps analysts interpret price changes.
+
+VIEW 2 — NADAC FORECAST ENGINE
+
+This is where the real intelligence lives.
+
+The goal:
+
+predict future NADAC movements
+
+Predictions are based on market structure signals.
+
+Forecast Model Inputs
+Signal 1 — Generic Entry Risk
+
+Derived from:
+
+Orange Book patent expiration
+
+ANDA approvals
+
+Logic:
+
+If patent expiration approaching
+AND multiple ANDAs approved
+THEN price drop probability increases
+
+Example output:
+
+Drug	Forecast
+Eliquis	−80% expected within 18 months
+Signal 2 — Manufacturer Competition
+
+More manufacturers = lower prices.
+
+Model rule:
+
+1–2 manufacturers → high price
+3–5 manufacturers → moderate price
+6+ manufacturers → commodity price
+
+Forecast example:
+
+Manufacturers	Forecast price
+2	$5.00
+5	$1.20
+10	$0.25
+Signal 3 — Drug Shortage Impact
+
+Shortages push prices upward.
+
+Model rule:
+
+Active shortage
++ declining manufacturers
+= price spike risk
+
+Example:
+
+Drug	Spike probability
+Amoxicillin	72%
+Signal 4 — Generic Lifecycle Curve
+
+Most generics follow a predictable lifecycle.
+
+Typical pattern:
+
+Launch price
+↓
+Rapid erosion (first 2 years)
+↓
+Commodity floor
+↓
+Occasional spikes from shortages
+
+Forecast models can fit this curve.
+
+Forecast Output Metrics
+
+Each drug receives a prediction.
+
+Example dashboard output:
+
+Metric	Value
+6-month forecast	−22%
+12-month forecast	−48%
+Risk of spike	15%
+Forecast Visualization
+
+Chart structure:
+
+Historical NADAC
++
+Forecast projection
+
+Example:
+
+solid line = historical
+dashed line = forecast
+ALERT SYSTEM
+
+Users can subscribe to alerts:
+
+Examples:
+
+Price increase > 20%
+New ANDA approval
+Shortage detection
+Manufacturer exit
+
+These alerts are extremely valuable to:
+
+PBMs
+
+pharmacies
+
+health plans
+
+ADVANCED ANALYTICS (OPTIONAL)
+
+Future features could include:
+
+PBM reimbursement benchmarking
+
+Compare:
+
+NADAC
+vs
+MAC pricing
+vs
+plan reimbursement
+Generic launch forecasting
+
+Predict which drugs will become generic soon.
+
+Based on:
+
+Orange Book patents
+
+ANDA filings
+
+Market concentration index
+
+Calculate:
+
+Herfindahl-Hirschman Index
+
+to measure manufacturer dominance.
+
+TECHNICAL ARCHITECTURE
+
+Typical system stack:
+
+Data ingestion
+
+Weekly pipelines ingest:
+
+NADAC
+
+NDC
+
+Orange Book
+
+ANDA approvals
+
+shortage data
+
+Data normalization
+
+Normalize drug identifiers using:
+
+Ingredient
+Strength
+Dosage form
+
+This allows aggregation across NDCs.
+
+Data warehouse
+
+Store time series pricing data.
+
+Example schema:
+
+drug_product
+manufacturer
+nadac_price_history
+market_events
+forecast_models
+Forecast engine
+
+Machine learning or statistical models generate predictions.
+
+Possible models:
+
+time series regression
+
+survival models for price erosion
+
+manufacturer competition models
+
+Most NADAC tools only show current prices.
+
+Your dashboard would provide:
+
+price intelligence
++
+market structure analytics
++
+predictive signals
+
+That transforms raw pricing data into decision support.
+
+10 KEY METRICS TO INCLUDE IN THE DASHBOARD:
+1. Current NADAC Price
+
+This is the baseline acquisition cost pharmacies pay wholesalers.
+
+Displayed as:
+
+Metric	Example
+Current NADAC	$0.031 / tablet
+Last update	Feb 28, 2026
+Change vs prior week	+3.2%
+
+Important detail:
+NADAC is per unit, so normalization matters (tablet, ml, gram).
+
+Your dashboard should also aggregate across:
+
+NDCs
+
+package sizes
+
+manufacturers
+
+to show ingredient-level NADAC.
+
+2. Weekly NADAC Change
+
+PBM pricing teams track week-over-week price movements.
+
+Formula:
+
+(current NADAC − prior NADAC) / prior NADAC
+
+Example output:
+
+Drug	Weekly change
+Metformin	−4.8%
+Doxycycline	+22.1%
+
+Large weekly changes often signal:
+
+supply shocks
+
+manufacturer exits
+
+new competition
+
+3. Price Volatility Index
+
+This measures how unstable a drug’s price is.
+
+Calculated using:
+
+standard deviation of weekly NADAC changes
+
+Example interpretation:
+
+Volatility score	Meaning
+0–0.10	stable commodity
+0.10–0.30	moderate movement
+0.30+	highly volatile
+
+PBMs care about volatility because it creates reimbursement risk.
+
+4. Manufacturer Count
+
+This is one of the strongest predictors of price levels.
+
+Data source: FDA NDC directory.
+
+Example:
+
+Drug	Manufacturers
+Atorvastatin	11
+Advair generic	3
+Epipen generic	2
+
+General rule:
+
+Manufacturers	Typical pricing
+1–2	very high
+3–5	moderate
+6–10	commodity pricing
+
+Your dashboard should show:
+
+current count
+
+historical trend
+
+5. ANDA Approval Velocity
+
+This measures how quickly new generics are entering the market.
+
+Source: FDA ANDA approvals.
+
+Example:
+
+Drug	ANDAs approved (12 months)
+Drug A	4
+Drug B	0
+
+Interpretation:
+
+High approval velocity → future price collapse likely.
+
+6. Generic Lifecycle Stage
+
+Generic drugs typically follow predictable pricing stages:
+
+Stage	Years	Price behavior
+Launch	0–1	very high
+Competition growth	1–3	rapid decline
+Commodity	3–10	low stable price
+Supply risk	10+	occasional spikes
+
+Your system should classify drugs automatically.
+
+Example:
+
+Drug	Lifecycle stage
+Sertraline	commodity
+Advair generic	early competition
+7. Patent / Exclusivity Countdown
+
+Using the FDA Orange Book.
+
+Important metrics:
+
+Metric	Example
+Patent expiration	Aug 2027
+Exclusivity end	Jan 2028
+Years to LOE	1.8 years
+
+Drugs nearing loss of exclusivity (LOE) are prime candidates for major price drops.
+
+8. Drug Shortage Risk Score
+
+Derived from the FDA shortage database.
+
+Inputs:
+
+active shortage flag
+
+duration of shortage
+
+manufacturer exits
+
+Example dashboard output:
+
+Drug	Shortage risk
+Amoxicillin	high
+Metformin	low
+
+Shortages often precede NADAC spikes.
+
+9. Generic Price Erosion Rate
+
+This measures how quickly prices decline after generic launch.
+
+Formula:
+
+(current price − launch price) / launch price
+
+Example:
+
+Drug	Price erosion
+Generic Lipitor	−94%
+Generic Advair	−65%
+
+This metric helps forecast future price floors.
+
+10. Market Concentration Index (HHI)
+
+Calculated using manufacturer market share.
+
+This is the Herfindahl–Hirschman Index used in economics.
+
+Formula:
+
+sum of squared market shares
+
+Example:
+
+HHI	Interpretation
+<1500	competitive
+1500–2500	moderately concentrated
+
+2500 | highly concentrated |
+
+Highly concentrated markets are more prone to price spikes.
+
